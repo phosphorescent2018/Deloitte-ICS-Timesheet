@@ -43,6 +43,7 @@ export interface AdminConfig {
   businessLines: string[];
   products: string[];
   stages: string[];
+  excludedCodes: string[];
   locations: LocationOption[];
   /** 可补填最近 N 个自然日，0 = 仅今天；跨月始终锁定 */
   backfillDays: number;
@@ -57,11 +58,12 @@ export const DEFAULT_ALERT_RULES: AlertRuleConfig[] = [
 ];
 
 export const DEFAULT_CONFIG: AdminConfig = {
-  businessLines: ['UG', 'CDI', 'GH'],
+  businessLines: ['UG', 'CDI', 'GH', 'cebuana'],
   products: ['OD', 'AirtimeLending', 'BL'],
   stages: ['运营', '交付'],
+  excludedCodes: [],
   locations: LOCATIONS.map((location) => ({ ...location })),
-  backfillDays: 2,
+  backfillDays: 5,
   alerts: {
     emailEnabled: true,
     wecomEnabled: true,
@@ -82,6 +84,7 @@ export function loadConfig(): AdminConfig {
     businessLines: [...DEFAULT_CONFIG.businessLines],
     products: [...DEFAULT_CONFIG.products],
     stages: [...DEFAULT_CONFIG.stages],
+    excludedCodes: [...DEFAULT_CONFIG.excludedCodes],
     locations: DEFAULT_CONFIG.locations.map((location) => ({ ...location })),
     backfillDays: DEFAULT_CONFIG.backfillDays,
     alerts: {
@@ -101,6 +104,7 @@ export function saveConfig(config: AdminConfig): void {
 }
 
 export function buildActivities(config: AdminConfig): ActivityCode[] {
+  const excluded = new Set(config.excludedCodes);
   return config.businessLines.flatMap((line) =>
     config.products.flatMap((product) =>
       config.stages.map((stage) => ({
@@ -113,10 +117,10 @@ export function buildActivities(config: AdminConfig): ActivityCode[] {
         product,
         stage,
         description: `Business line ${line} / product ${product} / stage ${STAGE_EN[stage] ?? stage}.`,
-        descriptionZh: `业务线 ${line} / 产品 ${product} / 业务阶段 ${stage}。`,
+        descriptionZh: `业务线 ${line} / 产品 ${product} / 投入目的 ${stage}。`,
       })),
     ),
-  );
+  ).filter((activity) => !excluded.has(activity.code));
 }
 
 export function findActivity(activities: ActivityCode[], code: string): ActivityCode | undefined {

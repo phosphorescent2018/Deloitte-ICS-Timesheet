@@ -14,6 +14,10 @@ export default function LoginPage({ onLogin, onFeedback }: Props) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [identifier, setIdentifier] = useState('');
+  const [code, setCode] = useState('');
 
   useEffect(() => {
     if (!feedbackSent) return;
@@ -47,6 +51,27 @@ export default function LoginPage({ onLogin, onFeedback }: Props) {
           <p>{t('login.brandSubtitle')}</p>
         </div>
 
+        <div className="login-cert">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 12 2 2 4-5" />
+            <path d="M12 3a9 9 0 1 0 9 9" />
+          </svg>
+          <div className="login-cert-copy">
+            <strong>Certified to ISO27001:2022</strong>
+            <span>Information Security Management System</span>
+          </div>
+        </div>
+
         <p className="login-copyright">© 2026 Mindigital</p>
       </section>
 
@@ -70,55 +95,100 @@ export default function LoginPage({ onLogin, onFeedback }: Props) {
 
         <div className="login-card">
           <h2>{t('login.title')}</h2>
-          <p className="login-sub">{t('login.subtitle')}</p>
+          <p className="login-first-hint">{t('login.firstHint')}</p>
           <button type="button" className="login-submit" onClick={onLogin}>
             <img className="login-wecom" src={wecomMark} alt="" aria-hidden="true" />
             <span>{t('login.button')}</span>
             <Icon.ChevronRight size={16} />
           </button>
 
-          <div className="login-divider">
-            <span>{t('login.or')}</span>
-          </div>
-
-          <form
-            className="login-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onLogin();
-            }}
-          >
-            <input
-              className="login-input"
-              type="email"
-              placeholder={t('login.emailPlaceholder')}
-              aria-label={t('login.emailPlaceholder')}
-              autoComplete="username"
-            />
-            <input
-              className="login-input"
-              type="password"
-              placeholder={t('login.passwordPlaceholder')}
-              aria-label={t('login.passwordPlaceholder')}
-              autoComplete="current-password"
-            />
-            <button type="submit" className="login-email-submit">
-              {t('login.emailButton')}
+          <div className="login-account">
+            <button
+              type="button"
+              className={`login-account-toggle${accountOpen ? ' is-open' : ''}`}
+              aria-expanded={accountOpen}
+              aria-controls="login-account-panel"
+              onClick={() => setAccountOpen((current) => !current)}
+            >
+              <Icon.ChevronDown size={12} />
+              <span>{accountOpen ? t('login.hideEmail') : t('login.emailCode')}</span>
             </button>
-          </form>
 
-          <p className="login-hint">{t('login.hint')}</p>
+            {accountOpen ? (
+              <div className="login-account-body" id="login-account-panel">
+                <p className="login-account-note">{t('login.firstHint')}</p>
+                <form
+                  className="login-form login-account-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    onLogin();
+                  }}
+                >
+                  <div className="login-email-row">
+                    <input
+                      className="login-input"
+                      value={emailSent ? code : identifier}
+                      placeholder={emailSent ? t('login.code') : t('login.email')}
+                      aria-label={emailSent ? t('login.code') : t('login.email')}
+                      autoComplete={emailSent ? 'one-time-code' : 'username'}
+                      onChange={(event) =>
+                        emailSent
+                          ? setCode(event.target.value.toLowerCase())
+                          : setIdentifier(event.target.value)
+                      }
+                    />
+                    {!emailSent ? (
+                      <button
+                        type="button"
+                        className="login-code-send"
+                        disabled={!identifier.trim()}
+                        onClick={() => setEmailSent(true)}
+                      >
+                        {t('login.sendCode')}
+                      </button>
+                    ) : null}
+                  </div>
+                  {emailSent ? (
+                    <button
+                      type="button"
+                      className="login-email-change"
+                      onClick={() => {
+                        setEmailSent(false);
+                        setCode('');
+                      }}
+                    >
+                      {t('login.changeEmail')}
+                    </button>
+                  ) : null}
+                  <button
+                    className="login-email-submit"
+                    type="submit"
+                    disabled={!emailSent || code.length < 8}
+                  >
+                    {t('login.emailButton')}
+                  </button>
+                </form>
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        <button
-          type="button"
-          className="login-feedback"
-          onClick={() => setFeedbackOpen(true)}
-        >
-          <Icon.Message size={14} />
-          {t('feedback.entry')}
-        </button>
-        {feedbackSent ? <span className="login-feedback-sent">{t('feedback.sent')}</span> : null}
+        <div className="login-meta-links">
+          <button
+            type="button"
+            className="login-feedback"
+            onClick={() => setFeedbackOpen(true)}
+          >
+            <Icon.Message size={14} />
+            {t('feedback.entry')}
+          </button>
+        </div>
+        {feedbackSent ? (
+          <span className="login-feedback-sent" role="status">
+            <Icon.Check size={16} />
+            {t('feedback.sent')}
+          </span>
+        ) : null}
       </section>
 
       {feedbackOpen ? (
@@ -129,12 +199,16 @@ export default function LoginPage({ onLogin, onFeedback }: Props) {
           onClose={() => setFeedbackOpen(false)}
           footer={
             <>
-              <button type="button" className="btn btn-ghost" onClick={() => setFeedbackOpen(false)}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setFeedbackOpen(false)}
+              >
                 {t('btn.cancel')}
               </button>
               <button
                 type="button"
-                className="btn btn-blue"
+                className="btn btn-brand"
                 disabled={!feedbackText.trim()}
                 onClick={submitFeedback}
               >
@@ -143,13 +217,6 @@ export default function LoginPage({ onLogin, onFeedback }: Props) {
             </>
           }
         >
-          <div className="feedback-privacy">
-            <Icon.Lock size={14} />
-            <div>
-              <strong>{t('feedback.privacyTitle')}</strong>
-              <span>{t('feedback.privacyBody')}</span>
-            </div>
-          </div>
           <textarea
             className="feedback-input"
             autoFocus

@@ -1,3 +1,5 @@
+import { isWorkday } from './holidays';
+
 export const WEEKDAYS_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 export const WEEKDAYS_LONG = [
   'Sunday',
@@ -45,10 +47,10 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
 
-/** 固定 42 格（6 行 × 7 列）的月历矩阵，从周日开始。 */
+/** 固定 42 格（6 行 × 7 列）的月历矩阵，从周一开始。 */
 export function monthGrid(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
-  const start = addDays(first, -first.getDay());
+  const start = addDays(first, -((first.getDay() + 6) % 7));
   return Array.from({ length: 42 }, (_, index) => addDays(start, index));
 }
 
@@ -106,9 +108,15 @@ export function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** 可编辑窗口起始日：可补填最近 N 个自然日（0 = 仅今天）。 */
+/** 可编辑窗口起始日：向前回看 N 个工作日。 */
 export function editableFromKey(todayKey: string, backfillDays = 2): string {
-  return toKey(addDays(fromKey(todayKey), -backfillDays));
+  let cursor = fromKey(todayKey);
+  let remaining = Math.max(0, backfillDays);
+  while (remaining > 0) {
+    cursor = addDays(cursor, -1);
+    if (isWorkday(cursor)) remaining -= 1;
+  }
+  return toKey(cursor);
 }
 
 /** 是否属于「上个月及以前」的日期（跨月硬锁，不可审批）。 */

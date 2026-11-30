@@ -9,6 +9,7 @@ export const LOCATIONS: LocationOption[] = [
   { value: 'bj', label: 'Beijing 北京', labelZh: '北京' },
   { value: 'sg', label: 'Singapore 新加坡', labelZh: '新加坡' },
   { value: 'remote', label: 'Remote 远程', labelZh: '远程' },
+  { value: 'kl', label: 'Kuala Lumpur 吉隆坡', labelZh: '吉隆坡' },
 ];
 
 export const DEFAULT_LOCATION = 'cq';

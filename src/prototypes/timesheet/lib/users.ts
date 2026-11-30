@@ -14,15 +14,15 @@ const USERS_KEY = 'deloitte-ics-users.v2';
 export const DEFAULT_USERS: AppUser[] = [
   {
     id: 'user-1',
-    name: '吕薇庆',
-    employeeId: 'MG-0001',
+    name: '孙博华',
+    employeeId: 'baksun',
     department: 'Mindigital 全球交付中心',
     role: 'super_admin',
     active: true,
   },
   {
     id: 'user-2',
-    name: '胡雅洁',
+    name: '管理员',
     employeeId: 'MG-0002',
     department: 'Mindigital 全球交付中心',
     role: 'super_admin',
@@ -30,7 +30,7 @@ export const DEFAULT_USERS: AppUser[] = [
   },
   {
     id: 'user-3',
-    name: '曾悦婷',
+    name: '陈晓',
     employeeId: 'MG-0003',
     department: 'Mindigital 全球交付中心',
     role: 'employee',
@@ -38,7 +38,7 @@ export const DEFAULT_USERS: AppUser[] = [
   },
   {
     id: 'user-4',
-    name: '王红玮',
+    name: '李敏',
     employeeId: 'MG-0004',
     department: 'Mindigital 全球交付中心',
     role: 'employee',

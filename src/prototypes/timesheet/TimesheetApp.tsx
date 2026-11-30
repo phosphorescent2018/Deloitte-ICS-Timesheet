@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Calendar from './Calendar';
 import DayEditor from './DayEditor';
-import MonthView from './MonthView';
 import LoginPage from './LoginPage';
 import { formatMonth, useI18n } from './i18n';
 import mindigitalMark from './assets/mindigital-mark.svg';
@@ -9,7 +8,16 @@ import AdminPage from './AdminPage';
 import { buildActivities, loadConfig, saveConfig, type AdminConfig } from './lib/config';
 import { loadUsers, saveUsers, type AppUser } from './lib/users';
 import { createFeedback, type FeedbackItem } from './lib/feedback';
-import { addDays, editableFromKey, fromKey, isFutureMonthKey, isLockedKey, isPastMonthKey, shortDate, toKey } from './lib/date';
+import {
+  addDays,
+  editableFromKey,
+  fromKey,
+  isFutureMonthKey,
+  isPastMonthKey,
+  isLockedKey,
+  toKey,
+} from './lib/date';
+import { isWorkday } from './lib/holidays';
 import {
   blankDay,
   cloneDay,
@@ -17,227 +25,168 @@ import {
   dayTotal,
   monthStats,
   statusOf,
-  uid,
   validateDay,
-  weekdaysOf,
   type ActivityLine,
   type AppState,
   type DayRecord,
   type ValidationIssue,
 } from './lib/model';
+import { REQUIREMENTS } from './lib/requirements';
 import { loadState, persist } from './lib/storage';
 import { Icon, Modal, Toast, type ToastState, type ToastTone } from './ui';
-import './timesheet.css';
+import './production.css';
+import './prototype-overrides.css';
 
-type ViewMode = 'day' | 'month';
-
-function boot(): { state: AppState; key: string } {
-  return { state: loadState(), key: toKey(new Date()) };
-}
-
-function draftFor(state: AppState, key: string, fallbackLocation = state.defaultLocation): DayRecord {
+function draftFor(state: AppState, key: string): DayRecord {
   const record = state.days[key];
-  return record
-    ? cloneDay(record)
-    : blankDay(key, fallbackLocation, state.defaultTarget);
+  return record ? cloneDay(record) : blankDay(key, '', state.defaultTarget);
 }
 
 export default function TimesheetApp() {
   const { t, lang, setLang } = useI18n();
-  const [bootState] = useState(boot);
-  const [state, setState] = useState<AppState>(bootState.state);
-  const [selectedKey, setSelectedKey] = useState(bootState.key);
-  const [draft, setDraft] = useState<DayRecord>(() => draftFor(bootState.state, bootState.key));
+  const [state, setState] = useState<AppState>(() => loadState());
+  const [todayKey, setTodayKey] = useState(() => toKey(new Date()));
+  const [selectedKey, setSelectedKey] = useState(todayKey);
+  const [draft, setDraft] = useState<DayRecord>(() => draftFor(loadState(), todayKey));
   const [dirty, setDirty] = useState(false);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [view, setView] = useState(() => {
     const today = new Date();
     return { y: today.getFullYear(), m: today.getMonth() };
   });
-  const [mode, setMode] = useState<ViewMode>('day');
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [pending, setPending] = useState<{ label: string; run: () => void } | null>(null);
-  const [approvalKey, setApprovalKey] = useState<string | null>(null);
-  const [futureKey, setFutureKey] = useState<string | null>(null);
-  const [pastKey, setPastKey] = useState<string | null>(null);
   const [page, setPage] = useState<'timesheet' | 'admin'>('timesheet');
   const [authed, setAuthed] = useState(false);
-  const [logoutArmed, setLogoutArmed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [approvalEntered, setApprovalEntered] = useState(false);
   const [config, setConfig] = useState<AdminConfig>(() => loadConfig());
   const [users, setUsers] = useState<AppUser[]>(() => loadUsers());
   const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
-  const [currentUserId] = useState<string>(() => users[0]?.id ?? '');
+  const [pendingCopy, setPendingCopy] = useState<DayRecord | null>(null);
   const toastTimer = useRef<number | null>(null);
-  const logoutTimer = useRef<number | null>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const todayKey = toKey(new Date());
-  const editableFrom = editableFromKey(todayKey, config.backfillDays);
-  const currentUser = users.find((user) => user.id === currentUserId) ?? users[0];
-  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const currentUser = users[0];
+  const isAdmin = currentUser?.role === 'super_admin';
   const activities = useMemo(() => buildActivities(config), [config]);
   const stats = useMemo(() => monthStats(state.days, view.y, view.m), [state.days, view]);
-
-  const applyConfig = (next: AdminConfig) => {
-    setConfig(next);
-    saveConfig(next);
-    if (!next.locations.some((location) => location.value === draft.location)) {
-      const fallback = next.locations[0]?.value ?? '';
-      setDraft((current) => ({ ...current, location: fallback }));
-    }
-  };
-
-  const applyUsers = (next: AppUser[]) => {
-    setUsers(next);
-    saveUsers(next);
-  };
-
-  const doLogout = () => {
-    if (logoutTimer.current) {
-      window.clearTimeout(logoutTimer.current);
-      logoutTimer.current = null;
-    }
-    setLogoutArmed(false);
-    setPending(null);
-    setApprovalKey(null);
-    setFutureKey(null);
-    setPage('timesheet');
-    setDirty(false);
-    setIssues([]);
-    setToast(null);
-    setAuthed(false);
-  };
-
-  const cancelLogout = () => {
-    if (logoutTimer.current) {
-      window.clearTimeout(logoutTimer.current);
-      logoutTimer.current = null;
-    }
-    setLogoutArmed(false);
-  };
-
-  const requestLogout = () => {
-    if (logoutArmed) {
-      doLogout();
-      return;
-    }
-    setLogoutArmed(true);
-    if (logoutTimer.current) window.clearTimeout(logoutTimer.current);
-    logoutTimer.current = window.setTimeout(() => {
-      setLogoutArmed(false);
-      logoutTimer.current = null;
-    }, 3200);
-  };
-
-  useEffect(() => {
-    if (page === 'admin' && !isSuperAdmin) setPage('timesheet');
-  }, [page, isSuperAdmin]);
+  const editableFrom = editableFromKey(todayKey, config.backfillDays);
+  const selectedDate = fromKey(selectedKey);
+  const selectedWorkday = isWorkday(selectedDate);
+  const selectedLocked = isLockedKey(selectedKey, todayKey, config.backfillDays);
+  const selectedInCurrentMonth =
+    selectedDate.getFullYear() === fromKey(todayKey).getFullYear() &&
+    selectedDate.getMonth() === fromKey(todayKey).getMonth();
+  const selectedEditable =
+    selectedInCurrentMonth &&
+    selectedWorkday &&
+    selectedKey <= todayKey &&
+    (!selectedLocked || approvalEntered);
 
   const pushToast = (text: string, tone: ToastTone = 'ok') => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     setToast({ id: Date.now(), text, tone });
-    toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   };
 
-  useEffect(
-    () => () => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    const midnight = window.setInterval(() => {
+      const nextToday = toKey(new Date());
+      if (nextToday !== todayKey) {
+        setTodayKey(nextToday);
+        if (selectedKey > nextToday) setSelectedKey(nextToday);
+      }
+    }, 60_000);
+    return () => window.clearInterval(midnight);
+  }, [selectedKey, todayKey]);
 
-  const guard = (label: string, run: () => void) => {
-    if (!dirty) {
-      run();
-      return;
-    }
-    setPending({ label, run });
-  };
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuOpen && !userMenuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [menuOpen]);
 
-  const openDay = (key: string, syncView = true) => {
+  const openDay = (key: string) => {
     setSelectedKey(key);
-    setDraft(draftFor(state, key, config.locations[0]?.value ?? state.defaultLocation));
+    setDraft(draftFor(state, key));
     setDirty(false);
     setIssues([]);
-    if (syncView) {
-      const date = fromKey(key);
-      setView({ y: date.getFullYear(), m: date.getMonth() });
-    }
+    setApprovalEntered(false);
+    const date = fromKey(key);
+    setView({ y: date.getFullYear(), m: date.getMonth() });
   };
 
-  const selectDate = (key: string, syncView = true) => {
+  const selectDate = (key: string) => {
     if (isPastMonthKey(key, todayKey)) {
-      setPastKey(key);
+      pushToast(t('day.previousMonthLocked'), 'warn');
       return;
     }
-    if (isFutureMonthKey(key, todayKey)) {
-      setFutureKey(key);
-      return;
-    }
-    if (isLockedKey(key, todayKey, config.backfillDays)) {
-      setApprovalKey(key);
+    if (isFutureMonthKey(key, todayKey) || key > todayKey) {
+      pushToast(t('day.futureDateLocked'), 'warn');
       return;
     }
     if (key === selectedKey) return;
-    guard(t('action.switch', { date: shortDate(key) }), () => openDay(key, syncView));
+    openDay(key);
   };
 
   const changeMonth = (delta: number) => {
     const next = new Date(view.y, view.m + delta, 1);
-    guard(t('action.month'), () => setView({ y: next.getFullYear(), m: next.getMonth() }));
+    setView({ y: next.getFullYear(), m: next.getMonth() });
   };
 
   const goToday = () => {
-    const today = new Date();
-    guard(t('action.today'), () => {
-      setView({ y: today.getFullYear(), m: today.getMonth() });
-      setMode('day');
-      openDay(toKey(today), false);
-    });
-  };
-
-  const shiftDay = (delta: number) => {
-    selectDate(toKey(addDays(fromKey(selectedKey), delta)));
+    const now = new Date();
+    setView({ y: now.getFullYear(), m: now.getMonth() });
+    openDay(toKey(now));
   };
 
   const patchDraft = (patch: Partial<DayRecord>) => {
-    setDraft((prev) => ({ ...prev, ...patch }));
+    setDraft((current) => ({ ...current, ...patch }));
     setDirty(true);
   };
 
   const patchLine = (id: string, patch: Partial<ActivityLine>) => {
-    setDraft((prev) => ({
-      ...prev,
-      lines: prev.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)),
+    setDraft((current) => ({
+      ...current,
+      lines: current.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)),
     }));
     setDirty(true);
   };
 
   const addLine = () => {
-    setDraft((prev) => {
-      const remaining = Math.max(0, Math.round(((prev.target || 8) - dayTotal(prev)) * 10) / 10);
-      return { ...prev, lines: [...prev.lines, { ...createLine(), hours: remaining }] };
-    });
+    if (draft.lines.length >= 20) {
+      pushToast(t('day.maxRows'), 'warn');
+      return;
+    }
+    setDraft((current) => ({ ...current, lines: [...current.lines, createLine()] }));
     setDirty(true);
   };
 
   const removeLine = (id: string) => {
-    setDraft((prev) => ({ ...prev, lines: prev.lines.filter((line) => line.id !== id) }));
+    setDraft((current) => ({
+      ...current,
+      lines: current.lines.length <= 1 ? current.lines : current.lines.filter((line) => line.id !== id),
+    }));
     setDirty(true);
   };
 
-  const saveDay = (): boolean => {
-    if (isLockedKey(draft.date, todayKey, config.backfillDays)) {
-      setApprovalKey(draft.date);
-      return false;
+  const saveDay = () => {
+    if (!draft.location) {
+      pushToast(t('save.locationRequired'), 'error');
+      return;
     }
     const found = validateDay(draft);
     setIssues(found);
     if (found.length > 0) {
       pushToast(t('toast.fixIssues'), 'error');
-      return false;
+      return;
     }
-    const record: DayRecord = { ...draft, savedAt: new Date().toISOString() };
-    const nextState: AppState = {
+    const record = { ...draft, savedAt: new Date().toISOString() };
+    const nextState = {
       ...state,
       defaultLocation: record.location,
       days: { ...state.days, [record.date]: record },
@@ -246,175 +195,55 @@ export default function TimesheetApp() {
     persist(nextState);
     setDraft(record);
     setDirty(false);
-    pushToast(t('toast.saved', { date: shortDate(record.date), hours: dayTotal(record).toFixed(1) }), 'ok');
-    return true;
-  };
-
-  const saveAndContinue = () => {
-    if (!pending) return;
-    const action = pending.run;
-    const saved = saveDay();
-    setPending(null);
-    if (saved) action();
-  };
-
-  const prefillWeek = () => {
-    const formLines = draft.lines.filter((line) => line.code);
-    let sourceLines: ActivityLine[] = formLines;
-    let fromFallback = false;
-
-    // 当前表单还没选代码时，回退到最近一条已保存记录作为模板。
-    if (sourceLines.length === 0) {
-      for (let offset = 1; offset <= 30; offset += 1) {
-        const key = toKey(addDays(fromKey(selectedKey), -offset));
-        const record = state.days[key];
-        if (record && dayTotal(record) > 0) {
-          sourceLines = record.lines.filter((line) => line.code).map((line) => ({ ...line }));
-          fromFallback = true;
-          break;
-        }
-      }
-    }
-
-    if (sourceLines.length === 0) {
-      pushToast(t('toast.noCode'), 'error');
-      return;
-    }
-
-    const sourceTotal = sourceLines.reduce((sum, line) => sum + line.hours, 0);
-    let template: ActivityLine[];
-
-    if (fromFallback) {
-      // 回退模板按目标工时等比缩放，并抹平四舍五入误差。
-      const scaled =
-        sourceTotal > 0
-          ? sourceLines.map((line) => ({
-              ...line,
-              id: uid(),
-              remark: '',
-              note: '',
-              hours: Math.round((line.hours / sourceTotal) * draft.target * 2) / 2,
-            }))
-          : sourceLines.map((line, index) => ({
-              ...line,
-              id: uid(),
-              remark: '',
-              note: '',
-              hours: index === 0 ? draft.target : 0,
-            }));
-      const drift = Math.round((draft.target - scaled.reduce((sum, line) => sum + line.hours, 0)) * 2) / 2;
-      if (drift !== 0 && scaled[0]) {
-        scaled[0] = { ...scaled[0], hours: Math.max(0, Math.round((scaled[0].hours + drift) * 2) / 2) };
-      }
-      template = scaled;
-    } else {
-      template = sourceLines.map((line) => ({ ...line, id: uid(), remark: '', note: '' }));
-    }
-
-    const nextDays = { ...state.days };
-    const filled: string[] = [];
-    const skipped: string[] = [];
-
-    weekdaysOf(selectedKey).filter((key) => !isLockedKey(key, todayKey, config.backfillDays)).forEach((key) => {
-      const existing = nextDays[key];
-      if (existing && dayTotal(existing) > 0) {
-        skipped.push(shortDate(key));
-        return;
-      }
-      const savedAt = new Date();
-      nextDays[key] = {
-        date: key,
-        location: draft.location,
-        target: draft.target,
-        savedAt: savedAt.toISOString(),
-        lines: template.map((line) => ({ ...line, id: uid() })),
-      };
-      filled.push(shortDate(key));
-    });
-
-    if (filled.length === 0) {
-      pushToast(t('toast.weekFull'), 'warn');
-      return;
-    }
-
-    const nextState: AppState = { ...state, days: nextDays };
-    setState(nextState);
-    persist(nextState);
-
-    if (filled.includes(shortDate(selectedKey))) {
-      setDraft(cloneDay(nextDays[selectedKey]));
-      setDirty(false);
-      setIssues([]);
-    }
-
     pushToast(
-      t('toast.prefillDone', {
-        count: filled.length,
-        dates: filled.join('、'),
-        skipped: skipped.length > 0 ? t('toast.prefillSkipped', { count: skipped.length }) : '',
-      }),
+      selectedLocked
+        ? t('toast.approvalSaved')
+        : t('toast.saved', { hours: dayTotal(record).toFixed(1) }),
       'ok',
     );
   };
 
-  const copyLastDay = () => {
-    const base = fromKey(selectedKey);
+  const applyCopy = (copy: DayRecord) => {
+    setDraft({ ...cloneDay(copy), date: selectedKey, savedAt: null });
+    setDirty(true);
+    setIssues([]);
+    setPendingCopy(null);
+    pushToast(t('toast.copied', { date: shortDateLabel(copy.date) }), 'ok');
+  };
+
+  const copyPrevious = () => {
+    const current = fromKey(selectedKey);
     for (let offset = 1; offset <= 90; offset += 1) {
-      const key = toKey(addDays(base, -offset));
-      const record = state.days[key];
-      if (record && dayTotal(record) > 0) {
-        setDraft({ ...cloneDay(record), date: selectedKey, savedAt: null });
-        setDirty(true);
-        setIssues([]);
-        pushToast(
-          t('toast.copied', { date: shortDate(key), hours: dayTotal(record).toFixed(1) }),
-          'ok',
-        );
-        return;
+      const candidate = addDays(current, -offset);
+      if (!isWorkday(candidate)) continue;
+      const record = state.days[toKey(candidate)];
+      if (record && statusOf(record) === 'complete') {
+        const workLines = record.lines.filter((line) => line.sourceType === 'manual' && line.hours > 0);
+        if (workLines.length > 0) {
+          const copy = { ...record, lines: workLines };
+          if (draft.lines.some((line) => line.code || line.hours > 0)) setPendingCopy(copy);
+          else applyCopy(copy);
+          return;
+        }
       }
+      break;
     }
-    pushToast(t('toast.noPrevious'), 'warn');
+    pushToast(t('toast.copyUnavailable'), 'warn');
   };
 
   const clearDay = () => {
-    setDraft(blankDay(selectedKey, draft.location, draft.target > 0 ? draft.target : state.defaultTarget));
+    setDraft(blankDay(selectedKey, draft.location, draft.target));
     setDirty(true);
     setIssues([]);
-    pushToast(t('toast.cleared'), 'warn');
   };
 
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (!authed) return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName ?? '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
-        return;
-      }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault();
-        saveDay();
-        return;
-      }
-      if (mode !== 'day') return;
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        shiftDay(-1);
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        shiftDay(1);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  });
+  const shortDateLabel = (key: string) => `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`;
 
   if (!authed) {
     return (
       <LoginPage
         onLogin={() => setAuthed(true)}
-        onFeedback={(content) => setFeedback((prev) => [createFeedback(content), ...prev])}
+        onFeedback={(content) => setFeedback((current) => [createFeedback(content), ...current])}
       />
     );
   }
@@ -422,7 +251,7 @@ export default function TimesheetApp() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <a className="brand" href="#" onClick={(event) => event.preventDefault()}>
           <div className="brand-mark" aria-hidden="true">
             <img src={mindigitalMark} alt="" />
           </div>
@@ -430,34 +259,9 @@ export default function TimesheetApp() {
             <h1>{t('app.title')}</h1>
             <p>{t('app.subtitle')}</p>
           </div>
-        </div>
+        </a>
 
         <div className="topbar-right">
-          {page === 'timesheet' ? (
-            <div className="seg" role="tablist" aria-label={t('app.day')}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'day'}
-                className={mode === 'day' ? 'is-active' : undefined}
-                onClick={() => setMode('day')}
-              >
-                <Icon.List size={14} />
-                {t('app.day')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'month'}
-                className={mode === 'month' ? 'is-active' : undefined}
-                onClick={() => setMode('month')}
-              >
-                <Icon.Grid size={14} />
-                {t('app.month')}
-              </button>
-            </div>
-          ) : null}
-
           <div className="seg seg-lang" role="group" aria-label={t('app.lang')}>
             <button
               type="button"
@@ -475,229 +279,199 @@ export default function TimesheetApp() {
             </button>
           </div>
 
-          {isSuperAdmin ? (
+          {isAdmin ? (
             <button
               type="button"
-              className="icon-btn nav-btn"
-              aria-label={page === 'admin' ? t('nav.timesheet') : t('nav.admin')}
-              title={page === 'admin' ? t('nav.timesheet') : t('nav.admin')}
+              className="btn btn-brand nav-admin-link"
               onClick={() => setPage(page === 'admin' ? 'timesheet' : 'admin')}
             >
-              {page === 'admin' ? <Icon.ChevronLeft size={16} /> : <Icon.Settings size={16} />}
+              {page === 'admin' ? t('nav.timesheet') : t('nav.admin')}
             </button>
           ) : null}
 
-          <button
-            type="button"
-            className={`user-chip${logoutArmed ? ' is-armed' : ''}`}
-            onClick={requestLogout}
-            onBlur={cancelLogout}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') cancelLogout();
-            }}
-            title={logoutArmed ? t('user.logoutArm') : t('user.logout')}
-            aria-label={logoutArmed ? t('user.logoutArm') : t('user.logout')}
+          <a
+            className="btn btn-ghost manual-link"
+            href="https://timesheet.huojintech.com/manual.html"
+            target="_blank"
+            rel="noopener"
+            title={t('nav.guide')}
           >
-            <span className="avatar">{currentUser?.name.slice(0, 1) ?? '—'}</span>
-            <div>
-              <strong>{currentUser?.name ?? '—'}</strong>
-              <span>
-                {logoutArmed
-                  ? t(dirty ? 'user.logoutArmDirty' : 'user.logoutArm')
-                  : currentUser
-                    ? t(`role.${currentUser.role}`)
-                    : ''}
-              </span>
-            </div>
-            <Icon.LogOut size={13} className="logout-hint" />
-          </button>
+            <span className="manual-link-icon" aria-hidden="true">
+              <Icon.FileText size={15} />
+            </span>
+            <span className="manual-link-label">{t('nav.guide')}</span>
+          </a>
+
+          <div className="user-menu-wrap" ref={userMenuRef}>
+            <button
+              type="button"
+              className="user-chip"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((current) => !current)}
+            >
+              <span className="avatar">{currentUser?.name.slice(0, 1)}</span>
+              <div>
+                <strong>{currentUser?.name}</strong>
+                <span>{t(`role.${currentUser?.role ?? 'employee'}`)}</span>
+              </div>
+              <Icon.ChevronDown size={13} />
+            </button>
+            {menuOpen ? (
+              <div className="user-menu" role="menu">
+                <button type="button" role="menuitem">
+                  <span className="user-menu-icon">
+                    <Icon.Lock size={15} />
+                  </span>
+                  {t('user.changePassword')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="is-danger"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setAuthed(false);
+                    setPage('timesheet');
+                  }}
+                >
+                  <span className="user-menu-icon">
+                    <Icon.LogOut size={15} />
+                  </span>
+                  {t('user.logout')}
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
       {page === 'timesheet' ? (
-        <div className="banner">
-          <div className="banner-left">
-            <span className="banner-dot" aria-hidden="true" />
-            <strong>{t('banner.reminder')}</strong>
-            <span>{t('banner.text', { days: config.backfillDays })}</span>
+        <>
+          <div className="banner">
+            <div className="banner-left">
+              <span className="banner-dot" aria-hidden="true" />
+              <strong>{t('banner.reminder')}</strong>
+              <span>{t('banner.currentText')}</span>
+            </div>
+            <div className="banner-right">
+              {formatMonth(view.y, view.m, lang)} · {t('banner.hoursSummary', { complete: stats.completeDays, workdays: stats.workdays })}
+            </div>
           </div>
-          <div className="banner-right">
-            {t('banner.period', { month: formatMonth(view.y, view.m, lang), hours: '8.0' })}
-          </div>
-        </div>
-      ) : null}
 
-      {page === 'admin' && isSuperAdmin ? (
-        <main className="admin-main">
+          <main className="layout">
+            <Calendar
+              year={view.y}
+              month={view.m}
+              selectedKey={selectedKey}
+              todayKey={todayKey}
+              editableFrom={editableFrom}
+              backfillDays={config.backfillDays}
+              days={state.days}
+              onSelect={selectDate}
+              onPrev={() => changeMonth(-1)}
+              onNext={() => changeMonth(1)}
+              onToday={goToday}
+            />
+
+            <div className="workspace">
+              {selectedLocked && !approvalEntered ? (
+                <section className="card editor">
+                  <header className="editor-top">
+                    <div className="editor-title">
+                      <span className="editor-kicker">{t('editor.kicker')}</span>
+                      <h2>{formatDateLabel(selectedKey, lang)}</h2>
+                    </div>
+                  </header>
+                  <section className="approval-gate">
+                    <span className="approval-gate-kicker">{t('approval.timeExpired')}</span>
+                    <h3 className="approval-gate-title">{t('approval.lockedMessage')}</h3>
+                    <div className="approval-gate-actions">
+                      <button type="button" className="btn btn-brand" onClick={() => setApprovalEntered(true)}>
+                        {t('approval.open')}
+                      </button>
+                    </div>
+                  </section>
+                </section>
+              ) : (
+                <DayEditor
+                  draft={draft}
+                  activities={activities}
+                  requirements={REQUIREMENTS}
+                  locations={config.locations}
+                  status={statusOf(draft)}
+                  dirty={dirty}
+                  issues={issues.map((issue) => t(issue.key, issue.vars))}
+                  editable={selectedEditable}
+                  nonWorkday={!selectedWorkday}
+                  onChange={patchDraft}
+                  onLineChange={patchLine}
+                  onAddLine={addLine}
+                  onRemoveLine={removeLine}
+                  onSave={saveDay}
+                  onCopyPrevious={copyPrevious}
+                  onClear={clearDay}
+                />
+              )}
+            </div>
+          </main>
+        </>
+      ) : isAdmin ? (
+        <main>
           <AdminPage
+            users={users}
             config={config}
-            activities={activities}
             days={state.days}
             year={view.y}
             month={view.m}
-            users={users}
             feedback={feedback}
-            onChange={applyConfig}
-            onUsersChange={applyUsers}
+            onUsersChange={(next) => {
+              setUsers(next);
+              saveUsers(next);
+            }}
+            onConfigChange={(next) => {
+              setConfig(next);
+              saveConfig(next);
+            }}
             onFeedbackChange={setFeedback}
-            onBack={() => setPage('timesheet')}
           />
         </main>
       ) : null}
 
-      <main className="layout" style={{ display: page === 'admin' ? 'none' : undefined }}>
-        <Calendar
-          year={view.y}
-          month={view.m}
-          selectedKey={selectedKey}
-          todayKey={todayKey}
-          editableFrom={editableFrom}
-          backfillDays={config.backfillDays}
-          days={state.days}
-          onSelect={(key) => selectDate(key)}
-          onPrev={() => changeMonth(-1)}
-          onNext={() => changeMonth(1)}
-          onToday={goToday}
-        />
-
-        {mode === 'day' ? (
-          <div className="workspace">
-            <DayEditor
-              draft={draft}
-              activities={activities}
-              locations={config.locations}
-              status={statusOf(draft)}
-              dirty={dirty}
-              issues={issues.map((issue) => t(issue.key, issue.vars))}
-              onChange={patchDraft}
-              onLineChange={patchLine}
-              onAddLine={addLine}
-              onRemoveLine={removeLine}
-              onSave={saveDay}
-              onPrefill={prefillWeek}
-              onCopyLast={copyLastDay}
-              onClear={clearDay}
-            />
-          </div>
-        ) : (
-          <div className="workspace">
-            <MonthView
-              year={view.y}
-              month={view.m}
-              days={state.days}
-              stats={stats}
-              locations={config.locations}
-              backfillDays={config.backfillDays}
-              onSelect={(key) => {
-                setMode('day');
-                selectDate(key);
-              }}
-            />
-          </div>
-        )}
-      </main>
-
-      <footer className="page-foot" style={{ display: page === 'admin' ? 'none' : undefined }}>
-        <span className="kbd-hints">
-          <kbd>←</kbd>
-          <kbd>→</kbd> {t('foot.changeDay')}
-          <span className="dot">·</span>
-          <kbd>⌘</kbd>
-          <kbd>S</kbd> {t('foot.save')}
-        </span>
-      </footer>
-
       <Toast toast={toast} />
 
-      {pending ? (
+      {pendingCopy ? (
         <Modal
-          title={t('discard.title')}
-          subtitle={t('discard.subtitle', { date: shortDate(selectedKey) })}
+          title={t('copy.confirmTitle')}
           width={460}
-          onClose={() => setPending(null)}
+          onClose={() => setPendingCopy(null)}
           footer={
             <>
-              <button type="button" className="btn btn-blue" onClick={saveAndContinue}>
-                {t('btn.saveAndSwitch')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => {
-                  const action = pending.run;
-                  setPending(null);
-                  action();
-                }}
-              >
-                {t('btn.discard')}
-              </button>
-            </>
-          }
-        >
-          <p className="modal-copy">{t('discard.body', { action: pending.label })}</p>
-        </Modal>
-      ) : null}
-
-      {pastKey ? (
-        <Modal
-          title={t('past.title')}
-          subtitle={shortDate(pastKey)}
-          width={460}
-          onClose={() => setPastKey(null)}
-          footer={
-            <button type="button" className="btn btn-blue" onClick={() => setPastKey(null)}>
-              {t('past.confirm')}
-            </button>
-          }
-        >
-          <p className="modal-copy">{t('past.body', { date: shortDate(pastKey) })}</p>
-        </Modal>
-      ) : null}
-
-      {futureKey ? (
-        <Modal
-          title={t('future.title')}
-          subtitle={shortDate(futureKey)}
-          width={460}
-          onClose={() => setFutureKey(null)}
-          footer={
-            <button type="button" className="btn btn-blue" onClick={() => setFutureKey(null)}>
-              {t('future.confirm')}
-            </button>
-          }
-        >
-          <p className="modal-copy">{t('future.body', { date: shortDate(futureKey) })}</p>
-        </Modal>
-      ) : null}
-
-      {approvalKey ? (
-        <Modal
-          title={t('approval.title')}
-          subtitle={t('approval.subtitle', { date: shortDate(approvalKey) })}
-          width={480}
-          onClose={() => setApprovalKey(null)}
-          footer={
-            <>
-              <button type="button" className="btn btn-ghost" onClick={() => setApprovalKey(null)}>
+              <button type="button" className="btn btn-ghost" onClick={() => setPendingCopy(null)}>
                 {t('btn.cancel')}
               </button>
-              <button
-                type="button"
-                className="btn btn-blue"
-                onClick={() => {
-                  setApprovalKey(null);
-                  pushToast(t('toast.approval'), 'ok');
-                }}
-              >
-                {t('approval.confirm')}
+              <button type="button" className="btn btn-brand" onClick={() => applyCopy(pendingCopy)}>
+                {t('copy.confirmAction')}
               </button>
             </>
           }
         >
-          <p className="modal-copy">{t('approval.body', { date: shortDate(approvalKey) })}</p>
+          <p className="modal-copy">{t('copy.confirmBody')}</p>
         </Modal>
       ) : null}
-
     </div>
   );
+}
+
+function formatDateLabel(key: string, lang: 'zh' | 'en'): string {
+  const date = fromKey(key);
+  if (lang === 'en') {
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    });
+  }
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 周${'日一二三四五六'[date.getDay()]}`;
 }

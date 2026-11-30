@@ -9,7 +9,8 @@
     "metadata:sync": "node scripts/sync-project-metadata.mjs",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "verify": "npm run typecheck && npm run build"
   },
   "dependencies": {
     "react": "18.2.0",

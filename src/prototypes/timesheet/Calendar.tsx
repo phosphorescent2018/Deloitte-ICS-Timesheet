@@ -1,6 +1,12 @@
 import { formatMonth, useI18n, weekdayLabels } from './i18n';
 import { dayTotal, statusOf, type DayRecord } from './lib/model';
-import { addDays, fromKey, isLockedKey, isWeekend, isoWeek, monthGrid, shortDate, startOfWeekMonday, toKey } from './lib/date';
+import {
+  fromKey,
+  isLockedKey,
+  isWeekend,
+  monthGrid,
+  toKey,
+} from './lib/date';
 import { holidayInfo, isWorkday, makeupWorkdayInfo } from './lib/holidays';
 import { Icon } from './ui';
 
@@ -33,27 +39,21 @@ export default function Calendar({
 }: Props) {
   const { t, lang } = useI18n();
   const grid = monthGrid(year, month);
-  const weekStart = startOfWeekMonday(fromKey(selectedKey));
-  const workdaysInWeek = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)).filter((date) =>
-    isWorkday(date),
-  ).length;
+  const today = fromKey(todayKey);
 
   return (
     <section className="card calendar">
       <header className="cal-head">
-        <div>
-          <h2>{formatMonth(year, month, lang)}</h2>
-          <p className="cal-sub">{t('cal.week', { week: isoWeek(fromKey(selectedKey)), days: workdaysInWeek })}</p>
-        </div>
-        <div className="cal-nav">
-          <button type="button" className="icon-btn" onClick={onPrev} aria-label={t('cal.prev')}>
-            <Icon.ChevronLeft size={16} />
+        <h2>{formatMonth(year, month, lang)}</h2>
+        <div className="cal-nav" role="group" aria-label={t('cal.changeMonth')}>
+          <button type="button" className="cal-nav-btn" onClick={onPrev} aria-label={t('cal.prev')}>
+            <Icon.ChevronLeft size={15} />
           </button>
-          <button type="button" className="btn btn-mini" onClick={onToday}>
+          <button type="button" className="cal-today-btn" onClick={onToday}>
             {t('cal.today')}
           </button>
-          <button type="button" className="icon-btn" onClick={onNext} aria-label={t('cal.next')}>
-            <Icon.ChevronRight size={16} />
+          <button type="button" className="cal-nav-btn" onClick={onNext} aria-label={t('cal.next')}>
+            <Icon.ChevronRight size={15} />
           </button>
         </div>
       </header>
@@ -73,47 +73,50 @@ export default function Calendar({
           const locked = isLockedKey(key, todayKey, backfillDays);
           const holiday = holidayInfo(key);
           const makeup = makeupWorkdayInfo(key);
+          const workday = isWorkday(date) && !(!isWeekend(date) && holiday);
           const weekend = isWeekend(date) && !makeup;
+          const inMonth = date.getMonth() === month && date.getFullYear() === year;
+          const inCurrentMonth =
+            date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
+          const selectable = inMonth && inCurrentMonth && key <= todayKey;
+          const inEditableWindow = key >= editableFrom && key <= todayKey;
           const classes = ['cal-day'];
 
-          if (date.getMonth() !== month) classes.push('is-out');
-          if (weekend) classes.push('is-weekend');
+          if (!inMonth) classes.push('is-out');
           if (holiday) classes.push('is-holiday');
+          else if (weekend) classes.push('is-weekend');
+          if (!workday) classes.push('is-non-working');
+          if (!selectable) classes.push('is-unavailable');
+          if (workday) classes.push('is-workday');
           if (status === 'complete') classes.push('is-done');
           if (status === 'partial') classes.push('is-partial');
-          const inEditableWindow = key >= editableFrom && key <= todayKey;
-          if (status === 'empty' && inEditableWindow && isWorkday(date)) classes.push('is-unfilled');
-          if (status === 'empty' && key < todayKey && isWorkday(date)) classes.push('is-past-empty');
+          if (status === 'empty' && workday && inEditableWindow) classes.push('is-unfilled');
+          if (status === 'empty' && workday && key < todayKey) classes.push('is-past-empty');
           if (locked) classes.push('is-locked');
+          if (workday && !locked && inCurrentMonth) classes.push('is-editable');
           if (key === todayKey) classes.push('is-today');
           if (key === selectedKey) classes.push('is-selected');
 
-          const title = locked
-            ? t('cal.cellLocked', { date: shortDate(key) })
+          const title = !workday
+            ? `${key} · ${t('cal.nonWorking')}`
             : total > 0
-              ? t('cal.cell', {
-                  date: shortDate(key),
-                  hours: total.toFixed(1),
-                })
-              : t('cal.cellEmpty', { date: shortDate(key) });
+              ? `${key} · ${total.toFixed(1)}h`
+              : `${key} · ${t('status.empty')}`;
 
           return (
             <button
               key={key}
               type="button"
               className={classes.join(' ')}
-              onClick={() => onSelect(key)}
+              onClick={() => selectable && onSelect(key)}
               title={title}
               aria-label={title}
               aria-pressed={key === selectedKey}
+              data-date={key}
+              disabled={!selectable}
             >
               <span className="cal-num">{date.getDate()}</span>
-              {holiday ? (
-                <span className="cal-day-tag is-holiday" title={lang === 'zh' ? holiday.nameZh : holiday.nameEn}>
-                  休
-                </span>
-              ) : null}
-              {locked ? (
+              {locked && workday ? (
                 <span className="cal-lock" aria-hidden="true">
                   <Icon.Lock size={9} />
                 </span>
@@ -125,22 +128,30 @@ export default function Calendar({
 
       <div className="cal-legend">
         <span className="legend-item">
-          <i className="swatch swatch-empty" /> {t('legend.unfinished')}
+          <i className="swatch swatch-empty" />
+          {t('legend.unfinished')}
         </span>
         <span className="legend-item">
-          <i className="swatch swatch-partial" /> {t('legend.partial')}
+          <i className="swatch swatch-partial" />
+          {t('legend.partial')}
         </span>
         <span className="legend-item">
-          <i className="swatch swatch-done" /> {t('legend.completed')}
+          <i className="swatch swatch-done" />
+          {t('legend.completed')}
         </span>
         <span className="legend-item">
-          <i className="swatch swatch-today" /> {t('legend.today')}
+          <i className="swatch swatch-today" />
+          {t('legend.today')}
         </span>
         <span className="legend-item">
-          <i className="swatch swatch-selected" /> {t('legend.selected')}
+          <i className="swatch swatch-selected" />
+          {t('legend.selected')}
         </span>
         <span className="legend-item">
-          <i className="swatch swatch-locked" /> {t('legend.locked')}
+          <i className="legend-lock" aria-hidden="true">
+            <Icon.Lock size={11} />
+          </i>
+          {t('legend.locked')}
         </span>
       </div>
     </section>

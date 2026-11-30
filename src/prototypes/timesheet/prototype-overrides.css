@@ -1,0 +1,107 @@
+.sheet-location-field select {
+  width: 100%;
+  height: 32px;
+  padding: 0 24px 0 28px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.sheet-location-field {
+  position: relative;
+}
+
+.sheet-location-field .location-picker {
+  margin-left: 16px;
+}
+
+.sheet-location-field > svg:last-child {
+  position: absolute;
+  right: 9px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sheet-location-field .sheet-location-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--brand-dark);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.save-hint {
+  color: var(--danger);
+  font-size: 11.5px;
+}
+
+.combo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.combo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.combo-row span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.feedback-detail-content {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+
+.feedback-detail-meta {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px 12px;
+  margin: 18px 0 0;
+  font-size: 12px;
+}
+
+.feedback-detail-meta dt {
+  color: var(--muted);
+}
+
+.feedback-detail-meta dd {
+  margin: 0;
+}
+
+@media (max-width: 719px) {
+  .admin-tabs {
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .admin-tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+}

@@ -5,9 +5,10 @@ export interface ActivityLine {
   id: string;
   code: string;
   hours: number;
+  requirementId: string;
+  requirementTitle: string;
   remark: string;
-  /** 「单据」弹窗里的补充说明，可选。 */
-  note: string;
+  sourceType: 'manual' | 'leave_sync';
 }
 
 export interface DayRecord {
@@ -40,7 +41,15 @@ export function uid(prefix = 'line'): string {
 }
 
 export function createLine(code = ''): ActivityLine {
-  return { id: uid(), code, hours: 0, remark: '', note: '' };
+  return {
+    id: uid(),
+    code,
+    hours: 0,
+    requirementId: '',
+    requirementTitle: '',
+    remark: '',
+    sourceType: 'manual',
+  };
 }
 
 export function blankDay(date: string, location: string, target: number): DayRecord {
@@ -95,8 +104,9 @@ export function validateDay(day: DayRecord): ValidationIssue[] {
   day.lines.forEach((line, index) => {
     const vars = { n: index + 1 };
     if (line.hours < 0) issues.push({ key: 'err.lineNegative', vars });
-    if (line.code && line.hours === 0) issues.push({ key: 'err.lineHours', vars });
-    if (line.hours > 0 && !line.code) issues.push({ key: 'err.lineCode', vars });
+    if (Math.abs(line.hours * 2 - Math.round(line.hours * 2)) > 1e-9) {
+      issues.push({ key: 'err.lineHalfHour', vars });
+    }
   });
 
   if (total > DAILY_MAX_HOURS + 1e-9) {

@@ -1,5 +1,5 @@
 import { DEFAULT_LOCATION } from './catalog';
-import { addDays, startOfWeekMonday, toKey } from './date';
+import { addDays, toKey } from './date';
 import { isWorkday } from './holidays';
 import type { AppState, DayRecord } from './model';
 import { createLine } from './model';
@@ -10,25 +10,32 @@ interface SeedLine {
   code: string;
   hours: number;
   remark?: string;
+  sourceType?: 'manual' | 'leave_sync';
 }
 
 /** 生成一份「本周已填」的演示数据，首屏即接近真实截图的状态。 */
 export function seedState(): AppState {
-  const monday = startOfWeekMonday(new Date());
   const plan: SeedLine[][] = [
+    [
+      {
+        code: 'Leave',
+        hours: 8,
+        remark: '工时系统自动添加',
+        sourceType: 'leave_sync',
+      },
+    ],
     [{ code: 'UG-OD-运营', hours: 4 }, { code: 'UG-OD-交付', hours: 4 }],
     [{ code: 'CDI-OD-运营', hours: 8, remark: 'Billing batch #2410-03' }],
-    [{ code: 'GH-OD-运营', hours: 8 }],
-    [{ code: 'UG-AirtimeLending-运营', hours: 8 }],
-    [{ code: 'CDI-BL-交付', hours: 8, remark: 'Evidence index hand-off' }],
   ];
 
   const days: Record<string, DayRecord> = {};
   let planIndex = 0;
+  const today = new Date();
 
-  for (let offset = 0; offset < 7; offset += 1) {
-    const date = addDays(monday, offset);
+  for (let offset = 1; offset <= 12; offset += 1) {
+    const date = addDays(today, -offset);
     if (!isWorkday(date)) continue;
+    if (date.getMonth() !== today.getMonth() || date.getFullYear() !== today.getFullYear()) continue;
     const lines = plan[planIndex % plan.length];
     planIndex += 1;
     const key = toKey(date);
@@ -48,8 +55,10 @@ export function seedState(): AppState {
         ...createLine(line.code),
         hours: line.hours,
         remark: line.remark ?? '',
+        sourceType: line.sourceType ?? 'manual',
       })),
     };
+    if (planIndex >= 2) break;
   }
 
   return { version: 1, days, defaultLocation: DEFAULT_LOCATION, defaultTarget: 8 };

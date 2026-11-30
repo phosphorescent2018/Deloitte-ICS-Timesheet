@@ -18,6 +18,13 @@ const DICT: Record<string, Entry> = {
   'login.title': { zh: '登录', en: 'Sign in' },
   'login.subtitle': { zh: '使用企业微信账号，或邮箱密码登录', en: 'Continue with WeCom, or sign in with email and password' },
   'login.button': { zh: '企业微信登录', en: 'Sign in with WeCom' },
+  'login.firstHint': { zh: '首次登录请使用企业微信', en: 'First time? Sign in with WeCom' },
+  'login.emailCode': { zh: '邮箱验证码登录', en: 'Sign in with email code' },
+  'login.hideEmail': { zh: '收起邮箱验证码登录', en: 'Hide email code sign-in' },
+  'login.email': { zh: '公司邮箱', en: 'Company email' },
+  'login.code': { zh: '16 位验证码', en: '16-character code' },
+  'login.sendCode': { zh: '发送验证码', en: 'Send code' },
+  'login.changeEmail': { zh: '修改邮箱', en: 'Use a different email' },
   'login.or': { zh: '或', en: 'or' },
   'login.emailPlaceholder': { zh: '邮箱', en: 'Email' },
   'login.passwordPlaceholder': { zh: '密码', en: 'Password' },
@@ -45,8 +52,9 @@ const DICT: Record<string, Entry> = {
   'menu.about': { zh: '关于此原型', en: 'About this prototype' },
   'menu.reset': { zh: '重置演示数据', en: 'Reset demo data' },
 
-  'nav.timesheet': { zh: '工时填报', en: 'Timesheet' },
-  'nav.admin': { zh: '后台配置', en: 'Admin' },
+  'nav.timesheet': { zh: '去填报工时', en: 'Go to timesheet' },
+  'nav.admin': { zh: '去管理后台', en: 'Go to admin' },
+  'nav.guide': { zh: '用户手册', en: 'User guide' },
 
   'admin.kicker': { zh: '后台配置', en: 'Administration' },
   'admin.title': { zh: '后台配置', en: 'Administration' },
@@ -194,8 +202,9 @@ const DICT: Record<string, Entry> = {
   'admin.duplicateEmployeeId': { zh: '工号已存在。', en: 'Employee ID already exists.' },
   'admin.required': { zh: '姓名和工号不能为空。', en: 'Name and employee ID are required.' },
   'role.employee': { zh: '填报用户', en: 'Timesheet user' },
-  'role.super_admin': { zh: '超级管理员', en: 'Super admin' },
+  'role.super_admin': { zh: '管理员', en: 'Admin' },
   'user.logout': { zh: '退出登录', en: 'Sign out' },
+  'user.changePassword': { zh: '修改密码', en: 'Change password' },
   'user.logoutArm': { zh: '再次点击退出账户', en: 'Click again to sign out' },
   'user.logoutArmDirty': { zh: '未保存修改将丢失，再次点击退出', en: 'Unsaved changes will be lost. Click again to sign out' },
   'col.index': { zh: '序号', en: 'No.' },
@@ -214,7 +223,15 @@ const DICT: Record<string, Entry> = {
   'col.remark': { zh: '备注', en: 'Remark' },
   'col.savedAt': { zh: '保存时间', en: 'Saved at' },
 
-  'banner.reminder': { zh: '提醒：', en: 'Reminder:' },
+  'banner.reminder': { zh: '填报提醒', en: 'Reminder' },
+  'banner.currentText': {
+    zh: '最近 5 个工作日内可直接填写，更早日期需提交补填审批。员工填报的工时为自主申报的过程记录，经确认后纳入正式统计。',
+    en: 'The last 5 workdays are editable. Earlier dates require a backfill approval. Submitted hours are self-declared process records and enter official statistics after confirmation.',
+  },
+  'banner.hoursSummary': {
+    zh: '{{complete}} / {{workdays}} 个工作日已完成',
+    en: '{{complete}} / {{workdays}} workdays completed',
+  },
   'banner.text': {
     zh: '仅可填写本月工时；可补填最近 {{days}} 天，跨月日期不可填写。',
     en: 'This month only; the last {{days}} days can be backfilled. Cross-month dates are locked.',
@@ -226,31 +243,40 @@ const DICT: Record<string, Entry> = {
   'cal.today': { zh: '今天', en: 'Today' },
   'cal.prev': { zh: '上个月', en: 'Previous month' },
   'cal.next': { zh: '下个月', en: 'Next month' },
+  'cal.changeMonth': { zh: '切换月份', en: 'Change month' },
+  'cal.nonWorking': { zh: '非工作日', en: 'Non-working day' },
   'cal.filled': { zh: '已填', en: 'Filled' },
   'cal.hours': { zh: '工时', en: 'Hours' },
   'cal.cell': { zh: '{{date}} · {{hours}} 小时', en: '{{date}} · {{hours}} h' },
   'cal.cellEmpty': { zh: '{{date}} · 无记录', en: '{{date}} · no entry' },
   'cal.cellLocked': { zh: '{{date}} · 已锁定', en: '{{date}} · locked' },
 
-  'legend.unfinished': { zh: '未填写', en: 'Not filled' },
+  'legend.unfinished': { zh: '未完成', en: 'Not filled' },
   'legend.partial': { zh: '部分', en: 'Partial' },
   'legend.completed': { zh: '已完成', en: 'Completed' },
   'legend.today': { zh: '今天', en: 'Today' },
   'legend.selected': { zh: '选中', en: 'Selected' },
   'legend.locked': { zh: '已锁定', en: 'Locked' },
 
-  'status.empty': { zh: '未填写', en: 'Not filled' },
+  'status.empty': { zh: '未完成', en: 'Not filled' },
   'status.partial': { zh: '部分填写', en: 'Partial' },
   'status.complete': { zh: '已完成', en: 'Completed' },
   'status.locked': { zh: '已锁定', en: 'Locked' },
 
-  'editor.kicker': { zh: '每日填报', en: 'Daily entry' },
-  'editor.clear': { zh: '清空当天', en: 'Clear day' },
+  'editor.kicker': { zh: '工时明细', en: 'Daily timesheet' },
+  'editor.clear': { zh: '清空', en: 'Clear' },
   'th.activity': { zh: '工作项', en: 'Work item' },
   'th.pending': { zh: '日期', en: 'Date' },
   'th.remark': { zh: '备注', en: 'Remark' },
   'th.operation': { zh: '操作', en: 'Operation' },
   'field.workLocation': { zh: '工作地点', en: 'Work Location' },
+  'field.locationPlaceholder': { zh: '选择工作地点', en: 'Select work location' },
+  'field.hours': { zh: '工时', en: 'Hours' },
+  'field.requirement': { zh: '需求', en: 'Requirement' },
+  'field.remark': { zh: '备注', en: 'Remark' },
+  'field.optional': { zh: '选填', en: 'Optional' },
+  'field.searchRequirement': { zh: '搜索需求', en: 'Search requirements' },
+  'field.noRequirement': { zh: '暂无可选需求', en: 'No requirements available' },
   'field.targetHours': { zh: '目标工时', en: 'Target Hours' },
   'field.totalHours': { zh: '实际工时合计', en: 'Total Actual Hours' },
   'field.remarkPlaceholder': { zh: '选填备注', en: 'Optional remark' },
@@ -270,10 +296,11 @@ const DICT: Record<string, Entry> = {
   'foot.unsaved': { zh: '有未保存修改', en: 'Unsaved changes' },
   'btn.prefill': { zh: '预填一周', en: 'Prefill one week' },
   'btn.copyLast': { zh: '复制上一天', en: 'Copy last day' },
+  'btn.copyPrevious': { zh: '复制上一个工作日', en: 'Copy previous workday' },
   'btn.save': { zh: '保存', en: 'Save' },
 
-  'picker.placeholder': { zh: '选择业务线-产品-业务阶段…', en: 'Select business line / product / stage…' },
-  'picker.search': { zh: '搜索业务线、产品或阶段…', en: 'Search business line, product or stage…' },
+  'picker.placeholder': { zh: '选择工作项', en: 'Select work item' },
+  'picker.search': { zh: '搜索工作项', en: 'Search work items' },
   'picker.empty': { zh: '没有匹配“{{query}}”的选项。', en: 'No option matches “{{query}}”.' },
   'picker.clear': { zh: '清空搜索', en: 'Clear' },
 
@@ -397,12 +424,33 @@ const DICT: Record<string, Entry> = {
 
   'err.targetMin': { zh: '目标工时必须大于 0。', en: 'Target hours must be greater than 0.' },
   'err.lineNegative': { zh: '第 {{n}} 行：工时不能为负数。', en: 'Line {{n}}: hours cannot be negative.' },
+  'err.lineHalfHour': {
+    zh: '第 {{n}} 行：工时最小单位为 0.5 小时。',
+    en: 'Line {{n}}: the minimum increment is 0.5 hours.',
+  },
   'err.lineCode': { zh: '第 {{n}} 行：请选择工作项代码。', en: 'Line {{n}}: select a work item code.' },
   'err.lineHours': { zh: '第 {{n}} 行：已选工作项需填写工时。', en: 'Line {{n}}: enter hours for the selected work item.' },
   'err.totalOver': {
     zh: '当天实际工时合计不能超过 {{max}} 小时。',
     en: 'Total actual hours cannot exceed {{max}} hours per day.',
   },
+  'day.nonWorkday': { zh: '非工作日不需要填写工时', en: 'No timesheet is needed on non-working days' },
+  'day.previousMonthLocked': { zh: '不能填写上月工时', en: 'Previous month is locked' },
+  'day.futureDateLocked': { zh: '不能填写未来日期工时', en: 'Future dates cannot be edited' },
+  'day.maxRows': { zh: '每天最多添加 20 行工作项', en: 'A day supports at most 20 work-item rows' },
+  'save.locationRequired': { zh: '请选择工作地点后再保存', en: 'Select a work location before saving' },
+  'toast.approvalSaved': { zh: '补填审批已提交', en: 'Backfill approval submitted' },
+  'toast.copyUnavailable': { zh: '上一个工作日未完成，不能复制', en: 'The previous workday is not complete' },
+  'copy.confirmTitle': { zh: '覆盖当前填写内容？', en: 'Overwrite current entries?' },
+  'copy.confirmBody': {
+    zh: '复制后将替换当前日期尚未保存的填写内容。',
+    en: 'Copying will replace the unsaved entries for this date.',
+  },
+  'copy.confirmAction': { zh: '确认复制', en: 'Copy and replace' },
+  'foot.hoursSummary': { zh: '当日合计 {{total}} 小时', en: 'Daily total {{total}} hours' },
+  'approval.timeExpired': { zh: '已超出编辑时限', en: 'Editing window closed' },
+  'approval.lockedMessage': { zh: '已上锁，补填需提交审批', en: 'This day is locked; entries need approval' },
+  'approval.open': { zh: '进入更正审批', en: 'Open correction' },
 };
 
 interface I18nValue {
@@ -414,8 +462,7 @@ interface I18nValue {
 const I18nContext = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  // 每次进入默认英文；右上角可切中文，但刷新后回到英文。
-  const [lang, setLangState] = useState<Lang>('en');
+  const [lang, setLangState] = useState<Lang>('zh');
 
   const setLang = (next: Lang) => {
     setLangState(next);
@@ -423,7 +470,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = lang === 'zh' ? 'Mindigital 服务工时填报系统 · ICS' : 'Mindigital Service Timesheet System · ICS';
+    document.title = lang === 'zh' ? 'Mindigital 服务工时填报系统' : 'Mindigital Service Timesheet System';
   }, [lang]);
 
   const t = (key: string, vars?: Vars) => {
@@ -446,12 +493,12 @@ export function useI18n(): I18nValue {
 
 const CN_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const CN_MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+const CN_WEEKDAYS_MONDAY = ['一', '二', '三', '四', '五', '六', '日'];
+const EN_WEEKDAYS_MONDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function weekdayLabels(lang: Lang): string[] {
-  return lang === 'zh' ? CN_WEEKDAYS : WEEKDAYS_SHORT_EN;
+  return lang === 'zh' ? CN_WEEKDAYS_MONDAY : EN_WEEKDAYS_MONDAY;
 }
-
-const WEEKDAYS_SHORT_EN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 export function formatMonth(year: number, month: number, lang: Lang): string {
   return lang === 'zh' ? `${year}年${CN_MONTHS[month]}` : `${MONTHS_LONG[month]} ${year}`;
@@ -460,13 +507,13 @@ export function formatMonth(year: number, month: number, lang: Lang): string {
 export function formatLongDate(key: string, lang: Lang): string {
   const date = fromKey(key);
   if (lang === 'zh') {
-    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 星期${CN_WEEKDAYS[date.getDay()]}`;
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 周${CN_WEEKDAYS[date.getDay()]}`;
   }
   return `${WEEKDAYS_LONG[date.getDay()]}, ${MONTHS_LONG[date.getMonth()]} ${date.getDate()}`;
 }
 
 export function formatWeekdayShort(key: string, lang: Lang): string {
-  return weekdayLabels(lang)[fromKey(key).getDay()];
+  return weekdayLabels(lang)[(fromKey(key).getDay() + 6) % 7];
 }
 
 export function formatWeekRange(start: Date, end: Date, lang: Lang): string {
