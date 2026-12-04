@@ -8,6 +8,7 @@ const STORAGE_KEY = 'deloitte-ics-timesheet.v3';
 
 interface SeedLine {
   code: string;
+  kiId?: string;
   hours: number;
   remark?: string;
   sourceType?: 'manual' | 'leave_sync';
@@ -17,6 +18,10 @@ interface SeedLine {
 export function seedState(): AppState {
   const plan: SeedLine[][] = [
     [
+      { code: 'UG-OD-运营', kiId: 'ki-delivery-risk', hours: 4 },
+      { code: 'UG-OD-交付', hours: 4 },
+    ],
+    [
       {
         code: 'Leave',
         hours: 8,
@@ -24,8 +29,14 @@ export function seedState(): AppState {
         sourceType: 'leave_sync',
       },
     ],
-    [{ code: 'UG-OD-运营', hours: 4 }, { code: 'UG-OD-交付', hours: 4 }],
-    [{ code: 'CDI-OD-运营', hours: 8, remark: 'Billing batch #2410-03' }],
+    [
+      {
+        code: 'CDI-OD-运营',
+        kiId: 'ki-settlement-automation',
+        hours: 8,
+        remark: 'Billing batch #2410-03',
+      },
+    ],
   ];
 
   const days: Record<string, DayRecord> = {};
@@ -52,7 +63,7 @@ export function seedState(): AppState {
       target: 8,
       savedAt,
       lines: lines.map((line) => ({
-        ...createLine(line.code),
+        ...createLine(line.code, line.kiId),
         hours: line.hours,
         remark: line.remark ?? '',
         sourceType: line.sourceType ?? 'manual',

@@ -4,6 +4,8 @@ import { isWorkday } from './holidays';
 export interface ActivityLine {
   id: string;
   code: string;
+  /** 可选关联的唯一 KI；空字符串表示未关联。 */
+  kiId: string;
   hours: number;
   requirementId: string;
   requirementTitle: string;
@@ -40,10 +42,11 @@ export function uid(prefix = 'line'): string {
   return `${prefix}-${Date.now().toString(36)}-${sequence}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function createLine(code = ''): ActivityLine {
+export function createLine(code = '', kiId = ''): ActivityLine {
   return {
     id: uid(),
     code,
+    kiId,
     hours: 0,
     requirementId: '',
     requirementTitle: '',

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ActivityPicker from './ActivityPicker';
+import KiPicker from './KiPicker';
 import LocationPicker from './LocationPicker';
 import RequirementPicker from './RequirementPicker';
 import { formatLongDate, useI18n } from './i18n';
@@ -140,8 +141,24 @@ export default function DayEditor({
                         activities={activities}
                         disabled={locked}
                         invalid={!line.code && line.hours > 0}
-                        onChange={(code) => onLineChange(line.id, { code })}
+                        onChange={(code) =>
+                          onLineChange(line.id, {
+                            code,
+                            ...(code !== line.code ? { kiId: '' } : {}),
+                          })
+                        }
                       />
+                      {line.sourceType === 'leave_sync' ? (
+                        <div className="ki-awaiting">{t('ki.systemItem')}</div>
+                      ) : line.code ? (
+                        <KiPicker
+                          value={line.kiId}
+                          disabled={locked}
+                          onChange={(kiId) => onLineChange(line.id, { kiId })}
+                        />
+                      ) : (
+                        <div className="ki-awaiting">{t('ki.selectWorkItemFirst')}</div>
+                      )}
                     </div>
                     <div className="cell-value">
                       <div className="hours-field">
