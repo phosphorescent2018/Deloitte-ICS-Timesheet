@@ -109,10 +109,29 @@
 /* ---------------- KI association prototype ---------------- */
 
 .cell-activity {
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: 4px;
-  padding: 6px 8px 6px 4px;
+  padding: 5px 8px 5px 0;
+}
+
+.sheet-head,
+.sheet-row {
+  grid-template-columns:
+    minmax(160px, 0.82fr)
+    minmax(150px, 0.7fr)
+    140px
+    minmax(150px, 0.82fr)
+    160px
+    68px;
+}
+
+.cell-ki {
+  align-self: stretch;
+  min-width: 0;
+  padding: 5px 8px;
+  border-left: 1px solid var(--line-soft);
+  display: flex;
+  align-items: center;
 }
 
 .ki-picker {
@@ -375,4 +394,18 @@
   color: var(--brand-dark);
   font-size: 9px;
   letter-spacing: 0.04em;
+}
+
+@media (min-width: 720px) and (max-width: 1099.98px) {
+  .sheet-head,
+  .sheet-row {
+    min-width: 760px;
+    grid-template-columns:
+      minmax(140px, 1.3fr)
+      minmax(120px, 1fr)
+      108px
+      minmax(110px, 1fr)
+      minmax(100px, 1fr)
+      38px;
+  }
 }

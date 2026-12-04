@@ -121,6 +121,7 @@ export default function DayEditor({
                   <span className="required-mark">*</span>
                   {t('th.activity')}
                 </div>
+                <div className="sh-ki">{t('field.ki')}</div>
                 <div className="sh-date">
                   <span className="required-mark">*</span>
                   {t('field.hours')}
@@ -148,6 +149,8 @@ export default function DayEditor({
                           })
                         }
                       />
+                    </div>
+                    <div className="cell-ki">
                       {line.sourceType === 'leave_sync' ? (
                         <div className="ki-awaiting">{t('ki.systemItem')}</div>
                       ) : line.code ? (

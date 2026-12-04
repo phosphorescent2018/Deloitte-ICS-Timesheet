@@ -271,6 +271,7 @@ const DICT: Record<string, Entry> = {
   'th.operation': { zh: '操作', en: 'Operation' },
   'field.workLocation': { zh: '工作地点', en: 'Work Location' },
   'field.locationPlaceholder': { zh: '选择工作地点', en: 'Select work location' },
+  'field.ki': { zh: 'KI', en: 'KI' },
   'field.hours': { zh: '工时', en: 'Hours' },
   'field.requirement': { zh: '需求', en: 'Requirement' },
   'field.remark': { zh: '备注', en: 'Remark' },
