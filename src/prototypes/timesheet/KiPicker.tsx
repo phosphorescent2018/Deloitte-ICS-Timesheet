@@ -8,11 +8,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from './i18n';
-import { KI_OPTIONS, type KiOption } from './lib/ki';
+import type { KiOption } from './lib/ki';
 import { Icon } from './ui';
 
 interface Props {
   value: string;
+  options: KiOption[];
   onChange: (id: string) => void;
   disabled?: boolean;
 }
@@ -43,7 +44,7 @@ function positionStyle(trigger: HTMLButtonElement): CSSProperties {
   };
 }
 
-export default function KiPicker({ value, onChange, disabled = false }: Props) {
+export default function KiPicker({ value, options, onChange, disabled = false }: Props) {
   const { t, lang } = useI18n();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -51,12 +52,13 @@ export default function KiPicker({ value, onChange, disabled = false }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [style, setStyle] = useState<CSSProperties>({});
-  const selected = KI_OPTIONS.find((option) => option.id === value);
+  const selected = options.find((option) => option.id === value);
 
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const available = options.filter((option) => option.active);
     const filtered = needle
-      ? KI_OPTIONS.filter((option) =>
+      ? available.filter((option) =>
           [
             option.title,
             option.titleZh,
@@ -69,7 +71,7 @@ export default function KiPicker({ value, onChange, disabled = false }: Props) {
             .toLowerCase()
             .includes(needle),
         )
-      : KI_OPTIONS;
+      : available;
     const order: string[] = [];
     filtered.forEach((option) => {
       if (!order.includes(option.objectiveZh)) order.push(option.objectiveZh);
@@ -78,7 +80,7 @@ export default function KiPicker({ value, onChange, disabled = false }: Props) {
       option: filtered.find((option) => option.objectiveZh === objectiveZh) as KiOption,
       items: filtered.filter((option) => option.objectiveZh === objectiveZh),
     }));
-  }, [query]);
+  }, [options, query]);
 
   const reposition = () => {
     if (triggerRef.current) setStyle(positionStyle(triggerRef.current));
@@ -145,6 +147,7 @@ export default function KiPicker({ value, onChange, disabled = false }: Props) {
             {selected ? (
               <strong title={lang === 'zh' ? selected.titleZh : selected.title}>
                 {lang === 'zh' ? selected.titleZh : selected.title}
+                {!selected.active ? ` · ${t('ki.inactive')}` : ''}
               </strong>
             ) : (
               <span>{t('ki.placeholder')}</span>

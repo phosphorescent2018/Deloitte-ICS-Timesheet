@@ -5,7 +5,9 @@ import LoginPage from './LoginPage';
 import { formatMonth, useI18n } from './i18n';
 import mindigitalMark from './assets/mindigital-mark.svg';
 import AdminPage from './AdminPage';
+import TeamPage from './TeamPage';
 import { buildActivities, loadConfig, saveConfig, type AdminConfig } from './lib/config';
+import { buildKiOptions, INITIAL_OKR_NODES, type OkrNode } from './lib/ki';
 import { loadUsers, saveUsers, type AppUser } from './lib/users';
 import { createFeedback, type FeedbackItem } from './lib/feedback';
 import {
@@ -55,20 +57,25 @@ export default function TimesheetApp() {
     return { y: today.getFullYear(), m: today.getMonth() };
   });
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [page, setPage] = useState<'timesheet' | 'admin'>('timesheet');
+  const [page, setPage] = useState<'timesheet' | 'admin' | 'team'>('timesheet');
   const [authed, setAuthed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [approvalEntered, setApprovalEntered] = useState(false);
   const [config, setConfig] = useState<AdminConfig>(() => loadConfig());
   const [users, setUsers] = useState<AppUser[]>(() => loadUsers());
   const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
+  const [okrNodes, setOkrNodes] = useState<OkrNode[]>(() =>
+    INITIAL_OKR_NODES.map((node) => ({ ...node })),
+  );
   const [pendingCopy, setPendingCopy] = useState<DayRecord | null>(null);
   const toastTimer = useRef<number | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const currentUser = users[0];
   const isAdmin = currentUser?.role === 'super_admin';
+  const canReviewTeam = currentUser?.canReviewTeam === true;
   const activities = useMemo(() => buildActivities(config), [config]);
+  const kiOptions = useMemo(() => buildKiOptions(okrNodes), [okrNodes]);
   const stats = useMemo(() => monthStats(state.days, view.y, view.m), [state.days, view]);
   const editableFrom = editableFromKey(todayKey, config.backfillDays);
   const selectedDate = fromKey(selectedKey);
@@ -109,6 +116,12 @@ export default function TimesheetApp() {
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [menuOpen]);
+
+  useEffect(() => {
+    if ((page === 'admin' && !isAdmin) || (page === 'team' && !canReviewTeam)) {
+      setPage('timesheet');
+    }
+  }, [page, isAdmin, canReviewTeam]);
 
   const openDay = (key: string) => {
     setSelectedKey(key);
@@ -279,6 +292,16 @@ export default function TimesheetApp() {
             </button>
           </div>
 
+          {canReviewTeam ? (
+            <button
+              type="button"
+              className={`btn ${page === 'team' ? 'btn-brand' : 'btn-ghost'} nav-team-link`}
+              onClick={() => setPage(page === 'team' ? 'timesheet' : 'team')}
+            >
+              {page === 'team' ? t('nav.backTimesheet') : t('nav.team')}
+            </button>
+          ) : null}
+
           {isAdmin ? (
             <button
               type="button"
@@ -397,6 +420,7 @@ export default function TimesheetApp() {
                 <DayEditor
                   draft={draft}
                   activities={activities}
+                  kiOptions={kiOptions}
                   requirements={REQUIREMENTS}
                   locations={config.locations}
                   status={statusOf(draft)}
@@ -416,6 +440,8 @@ export default function TimesheetApp() {
             </div>
           </main>
         </>
+      ) : page === 'team' && canReviewTeam ? (
+        <TeamPage nodes={okrNodes} onChange={setOkrNodes} />
       ) : isAdmin ? (
         <main>
           <AdminPage

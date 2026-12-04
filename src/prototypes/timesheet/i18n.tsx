@@ -54,6 +54,8 @@ const DICT: Record<string, Entry> = {
 
   'nav.timesheet': { zh: '去填报工时', en: 'Go to timesheet' },
   'nav.admin': { zh: '去管理后台', en: 'Go to admin' },
+  'nav.team': { zh: '团队工时', en: 'Team hours' },
+  'nav.backTimesheet': { zh: '返回工时', en: 'Back to timesheet' },
   'nav.guide': { zh: '用户手册', en: 'User guide' },
 
   'admin.kicker': { zh: '后台配置', en: 'Administration' },
@@ -291,6 +293,7 @@ const DICT: Record<string, Entry> = {
   'ki.listLabel': { zh: '可关联 KI', en: 'Available KIs' },
   'ki.none': { zh: '不关联 KI', en: 'No KI linked' },
   'ki.clear': { zh: '取消 KI 关联', en: 'Clear KI link' },
+  'ki.inactive': { zh: '已停用', en: 'Inactive' },
   'ki.empty': { zh: '没有匹配“{{query}}”的 KI。', en: 'No KI matches “{{query}}”.' },
   'btn.addLine': { zh: '添加工作项行', en: 'Add work item' },
   'btn.removeLine': { zh: '删除这一行', en: 'Remove line' },

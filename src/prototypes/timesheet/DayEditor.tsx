@@ -6,6 +6,7 @@ import RequirementPicker from './RequirementPicker';
 import { formatLongDate, useI18n } from './i18n';
 import type { LocationOption } from './lib/catalog';
 import type { ActivityCode } from './lib/config';
+import type { KiOption } from './lib/ki';
 import type { ActivityLine, DayRecord, DayStatus } from './lib/model';
 import type { RequirementOption } from './lib/requirements';
 import { Icon, StatusPill } from './ui';
@@ -13,6 +14,7 @@ import { Icon, StatusPill } from './ui';
 interface Props {
   draft: DayRecord;
   activities: ActivityCode[];
+  kiOptions: KiOption[];
   requirements: RequirementOption[];
   locations: LocationOption[];
   status: DayStatus;
@@ -32,6 +34,7 @@ interface Props {
 export default function DayEditor({
   draft,
   activities,
+  kiOptions,
   requirements,
   locations,
   status,
@@ -156,6 +159,7 @@ export default function DayEditor({
                       ) : line.code ? (
                         <KiPicker
                           value={line.kiId}
+                          options={kiOptions}
                           disabled={locked}
                           onChange={(kiId) => onLineChange(line.id, { kiId })}
                         />

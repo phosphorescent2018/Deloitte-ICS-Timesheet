@@ -7,6 +7,7 @@ export interface AppUser {
   department: string;
   role: UserRole;
   active: boolean;
+  canReviewTeam?: boolean;
 }
 
 const USERS_KEY = 'deloitte-ics-users.v2';
@@ -19,6 +20,7 @@ export const DEFAULT_USERS: AppUser[] = [
     department: 'Mindigital 全球交付中心',
     role: 'super_admin',
     active: true,
+    canReviewTeam: true,
   },
   {
     id: 'user-2',
