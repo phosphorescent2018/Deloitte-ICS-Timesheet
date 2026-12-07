@@ -48,6 +48,9 @@ const DAILY_HOURS: Record<string, number[]> = {
   'user-4': [8, 6, 8, 0, 8],
   'user-5': [4, 8, 8, 8, 6],
   'user-6': [8, 8, 8, 8, 8],
+  'user-8': [8, 8, 8, 8, 8],
+  'user-9': [8, 4, 8, 8, 6],
+  'user-10': [6, 8, 8, 8, 8],
 };
 
 const ACTIVITY_TOTALS: Record<string, Array<[string, number]>> = {
@@ -72,6 +75,18 @@ const ACTIVITY_TOTALS: Record<string, Array<[string, number]>> = {
   'user-7': [
     ['DEMO-产品A-运营', 20],
     ['DEMO-产品C-支持', 12],
+  ],
+  'user-8': [
+    ['DEMO-产品B-交付', 24],
+    ['DEMO-产品C-支持', 16],
+  ],
+  'user-9': [
+    ['DEMO-产品A-运营', 18],
+    ['DEMO-产品B-交付', 16],
+  ],
+  'user-10': [
+    ['DEMO-产品A-运营', 18],
+    ['DEMO-产品C-支持', 20],
   ],
 };
 

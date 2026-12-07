@@ -53,6 +53,7 @@ export const INITIAL_ORGANIZATION: OrganizationState = {
   departments: [
     { id: 'mock-root', name: '演示交付中心', parentId: null, leaderIds: ['mock-director'] },
     { id: 'mock-team-a', name: '演示交付一组', parentId: 'mock-root', leaderIds: ['mock-lead'] },
+    { id: 'mock-team-b', name: '演示交付二组', parentId: 'mock-root', leaderIds: ['mock-lead-b'] },
   ],
   users: [
     {
@@ -105,9 +106,41 @@ export const INITIAL_ORGANIZATION: OrganizationState = {
     },
     {
       id: 'mock-lead',
-      name: 'Mock 部门负责人',
+      name: 'Mock 一组负责人',
       employeeNo: 'demo-lead',
       departmentId: 'mock-team-a',
+      position: '演示部门负责人',
+      active: true,
+    },
+    {
+      id: 'user-8',
+      name: '员工 F',
+      employeeNo: 'demo-f',
+      departmentId: 'mock-team-b',
+      position: '演示成员',
+      active: true,
+    },
+    {
+      id: 'user-9',
+      name: '员工 G',
+      employeeNo: 'demo-g',
+      departmentId: 'mock-team-b',
+      position: '演示成员',
+      active: true,
+    },
+    {
+      id: 'user-10',
+      name: '员工 H',
+      employeeNo: 'demo-h',
+      departmentId: 'mock-team-b',
+      position: '演示成员',
+      active: true,
+    },
+    {
+      id: 'mock-lead-b',
+      name: 'Mock 二组负责人',
+      employeeNo: 'demo-lead-b',
+      departmentId: 'mock-team-b',
       position: '演示部门负责人',
       active: true,
     },
@@ -126,6 +159,12 @@ export const INITIAL_ORGANIZATION: OrganizationState = {
       name: '演示交付一组',
       kind: 'wecom_department',
       departmentId: 'mock-team-a',
+    },
+    {
+      id: 'scope-team-b',
+      name: '演示交付二组',
+      kind: 'wecom_department',
+      departmentId: 'mock-team-b',
     },
   ],
   memberships: [
@@ -164,6 +203,27 @@ export const INITIAL_ORGANIZATION: OrganizationState = {
       effectiveFrom: '2026-12-07',
       effectiveTo: null,
     },
+    {
+      id: 'member-f-team-b',
+      scopeId: 'scope-team-b',
+      userId: 'user-8',
+      effectiveFrom: '2026-01-01',
+      effectiveTo: null,
+    },
+    {
+      id: 'member-g-team-b',
+      scopeId: 'scope-team-b',
+      userId: 'user-9',
+      effectiveFrom: '2026-01-01',
+      effectiveTo: null,
+    },
+    {
+      id: 'member-h-team-b',
+      scopeId: 'scope-team-b',
+      userId: 'user-10',
+      effectiveFrom: '2026-01-01',
+      effectiveTo: null,
+    },
   ],
   leaderAssignments: [
     {
@@ -178,6 +238,13 @@ export const INITIAL_ORGANIZATION: OrganizationState = {
       scopeId: 'scope-team-a',
       userId: 'mock-lead',
       effectiveFrom: '2027-01-01',
+      effectiveTo: null,
+    },
+    {
+      id: 'leader-demo-team-b',
+      scopeId: 'scope-team-b',
+      userId: 'mock-lead-b',
+      effectiveFrom: '2026-09-01',
       effectiveTo: null,
     },
   ],
