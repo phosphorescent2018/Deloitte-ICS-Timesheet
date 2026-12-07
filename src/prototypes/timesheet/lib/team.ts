@@ -1,5 +1,11 @@
 import { addDays, fromKey, startOfWeekMonday, toKey } from './date';
 import { isWorkday } from './holidays';
+import {
+  leaderScopesAt,
+  membersAt,
+  type OrganizationState,
+  type WecomUser,
+} from './organization';
 
 export interface TeamMember {
   id: string;
@@ -33,15 +39,9 @@ export interface TeamWeek {
   start: string;
   end: string;
   days: string[];
+  scopeNames: string[];
   members: TeamMemberWeek[];
 }
-
-const MEMBERS: TeamMember[] = [
-  { id: 'user-3', name: '陈晓', employeeNo: 'MG-0003', department: '运营交付二组' },
-  { id: 'user-4', name: '李敏', employeeNo: 'MG-0004', department: '运营交付二组' },
-  { id: 'user-5', name: '周晨', employeeNo: 'MG-0005', department: '结算支持组' },
-  { id: 'user-6', name: '王峰', employeeNo: 'MG-0006', department: '运营交付二组' },
-];
 
 const DAILY_HOURS: Record<string, number[]> = {
   'user-3': [8, 8, 4, 8, 8],
@@ -52,22 +52,26 @@ const DAILY_HOURS: Record<string, number[]> = {
 
 const ACTIVITY_TOTALS: Record<string, Array<[string, number]>> = {
   'user-3': [
-    ['UG-OD-运营', 20],
-    ['CDI-BL-交付', 16],
+    ['DEMO-产品A-运营', 20],
+    ['DEMO-产品B-交付', 16],
   ],
   'user-4': [
-    ['UG-AirtimeLending-运营', 16],
-    ['GH-OD-运营', 8],
-    ['CDI-BL-交付', 6],
+    ['DEMO-产品A-运营', 16],
+    ['DEMO-产品C-支持', 8],
+    ['DEMO-产品B-交付', 6],
   ],
   'user-5': [
-    ['UG-OD-运营', 12],
-    ['UG-OD-交付', 10],
-    ['GH-OD-运营', 12],
+    ['DEMO-产品A-运营', 12],
+    ['DEMO-产品B-交付', 10],
+    ['DEMO-产品C-支持', 12],
   ],
   'user-6': [
-    ['CDI-OD-运营', 24],
-    ['CDI-BL-交付', 16],
+    ['DEMO-产品A-运营', 24],
+    ['DEMO-产品B-交付', 16],
+  ],
+  'user-7': [
+    ['DEMO-产品A-运营', 20],
+    ['DEMO-产品C-支持', 12],
   ],
 };
 
@@ -85,28 +89,51 @@ export function previousWeekStartKey(today = new Date()): string {
   return toKey(addDays(startOfWeekMonday(today), -7));
 }
 
-export function buildPreviousWeek(weekStartKey: string): TeamWeek {
+function teamMember(user: WecomUser, organization: OrganizationState): TeamMember {
+  const department = organization.departments.find((item) => item.id === user.departmentId);
+  return {
+    id: user.id,
+    name: user.name,
+    employeeNo: user.employeeNo,
+    department: department?.name ?? '未分配部门',
+  };
+}
+
+export function buildPreviousWeek(
+  organization: OrganizationState,
+  leaderUserId: string,
+  weekStartKey: string,
+): TeamWeek {
   const start = fromKey(weekStartKey);
   const workdays = Array.from({ length: 7 }, (_, offset) => addDays(start, offset)).filter(
     (date) => isWorkday(date),
   );
   const days = workdays.map(toKey);
+  const weekEnd = days[days.length - 1] ?? weekStartKey;
+  const scopes = leaderScopesAt(organization, leaderUserId, weekEnd);
+  const memberById = new Map<string, WecomUser>();
+  scopes.forEach((scope) => {
+    membersAt(organization, scope.id, weekEnd).forEach((user) => memberById.set(user.id, user));
+  });
   return {
     start: days[0] ?? weekStartKey,
-    end: days[days.length - 1] ?? weekStartKey,
+    end: weekEnd,
     days,
-    members: MEMBERS.map((member) => {
-      const hours = DAILY_HOURS[member.id] ?? [];
-      return {
-        member,
-        activityTotals: (ACTIVITY_TOTALS[member.id] ?? []).map(([code, total]) =>
-          activityTotal(code, total),
-        ),
-        days: days.map((date, index) => ({
-          date,
-          status: statusForHours(hours[index] ?? 0),
-        })),
-      };
-    }),
+    scopeNames: scopes.map((scope) => scope.name),
+    members: [...memberById.values()]
+      .sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'))
+      .map((user) => {
+        const hours = DAILY_HOURS[user.id] ?? [];
+        return {
+          member: teamMember(user, organization),
+          activityTotals: (ACTIVITY_TOTALS[user.id] ?? []).map(([code, total]) =>
+            activityTotal(code, total),
+          ),
+          days: days.map((date, index) => ({
+            date,
+            status: statusForHours(hours[index] ?? 0),
+          })),
+        };
+      }),
   };
 }

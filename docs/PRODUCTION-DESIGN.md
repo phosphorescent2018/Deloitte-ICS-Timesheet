@@ -341,10 +341,10 @@ N = 后台「可补填天数」，0–7，默认 2，按自然日计算；跨月
 ```json
 {
   "id": 1,
-  "employeeNo": "MG-0001",
-  "name": "吕薇庆",
+  "employeeNo": "DEMO-0001",
+  "name": "演示员工",
   "role": "SUPER_ADMIN",
-  "department": "Mindigital 全球交付中心"
+  "department": "演示交付中心"
 }
 ```
 

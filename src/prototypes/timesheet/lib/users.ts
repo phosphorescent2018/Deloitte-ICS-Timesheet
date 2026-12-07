@@ -7,7 +7,6 @@ export interface AppUser {
   department: string;
   role: UserRole;
   active: boolean;
-  canReviewTeam?: boolean;
 }
 
 const USERS_KEY = 'deloitte-ics-users.v2';
@@ -15,34 +14,33 @@ const USERS_KEY = 'deloitte-ics-users.v2';
 export const DEFAULT_USERS: AppUser[] = [
   {
     id: 'user-1',
-    name: '孙博华',
-    employeeId: 'baksun',
-    department: 'Mindigital 全球交付中心',
+    name: '演示管理员',
+    employeeId: 'demo-admin',
+    department: '演示交付中心',
     role: 'super_admin',
     active: true,
-    canReviewTeam: true,
   },
   {
     id: 'user-2',
-    name: '管理员',
-    employeeId: 'MG-0002',
-    department: 'Mindigital 全球交付中心',
+    name: '演示管理员 B',
+    employeeId: 'demo-admin-b',
+    department: '演示交付中心',
     role: 'super_admin',
     active: true,
   },
   {
     id: 'user-3',
-    name: '陈晓',
-    employeeId: 'MG-0003',
-    department: 'Mindigital 全球交付中心',
+    name: '员工 A',
+    employeeId: 'demo-a',
+    department: '演示交付一组',
     role: 'employee',
     active: true,
   },
   {
     id: 'user-4',
-    name: '李敏',
-    employeeId: 'MG-0004',
-    department: 'Mindigital 全球交付中心',
+    name: '员工 B',
+    employeeId: 'demo-b',
+    department: '演示交付一组',
     role: 'employee',
     active: true,
   },

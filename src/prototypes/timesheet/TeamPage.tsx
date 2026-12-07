@@ -6,6 +6,7 @@ import {
   previousWeekStartKey,
   type FillStatus,
 } from './lib/team';
+import type { OrganizationState } from './lib/organization';
 
 const WEEKDAY_LABELS = {
   zh: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
@@ -28,9 +29,23 @@ function rangeLabel(startKey: string, endKey: string, lang: 'zh' | 'en'): string
   return `${formatter.format(start)} – ${formatter.format(end)}`;
 }
 
-export default function TeamPage() {
+interface Props {
+  organization: OrganizationState;
+  currentUserId: string;
+}
+
+export default function TeamPage({ organization, currentUserId }: Props) {
   const { lang } = useI18n();
-  const week = useMemo(() => buildPreviousWeek(previousWeekStartKey()), []);
+  const week = useMemo(
+    () => buildPreviousWeek(organization, currentUserId, previousWeekStartKey()),
+    [organization, currentUserId],
+  );
+  const scopeLabel =
+    week.scopeNames.length > 0
+      ? week.scopeNames.join(lang === 'zh' ? '、' : ' / ')
+      : lang === 'zh'
+        ? '未分配 Review 范围'
+        : 'No review scope';
 
   return (
     <main className="team-page">
@@ -40,8 +55,8 @@ export default function TeamPage() {
             <h1>{lang === 'zh' ? '团队工时' : 'Team hours'}</h1>
             <p>
               {lang === 'zh'
-                ? '仅查看运营交付二组及子部门上一周的工时数量与填写状态。'
-                : 'Previous-week hours and submission status for the delivery team subtree.'}
+                ? `仅查看${scopeLabel}上一周的工时数量与填写状态。`
+                : `Previous-week hours and submission status for ${scopeLabel}.`}
             </p>
           </div>
           <div className="team-period">
@@ -105,6 +120,11 @@ export default function TeamPage() {
               </section>
             </article>
           ))}
+          {week.members.length === 0 ? (
+            <div className="team-report-empty">
+              {lang === 'zh' ? '上一周没有可查看的组员。' : 'No team members for the previous week.'}
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

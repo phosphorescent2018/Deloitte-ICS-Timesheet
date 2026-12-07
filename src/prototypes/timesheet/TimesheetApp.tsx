@@ -10,6 +10,11 @@ import { buildActivities, loadConfig, saveConfig, type AdminConfig } from './lib
 import { loadUsers, saveUsers, type AppUser } from './lib/users';
 import { createFeedback, type FeedbackItem } from './lib/feedback';
 import {
+  INITIAL_ORGANIZATION,
+  isLeaderAt,
+  type OrganizationState,
+} from './lib/organization';
+import {
   addDays,
   editableFromKey,
   fromKey,
@@ -63,13 +68,16 @@ export default function TimesheetApp() {
   const [config, setConfig] = useState<AdminConfig>(() => loadConfig());
   const [users, setUsers] = useState<AppUser[]>(() => loadUsers());
   const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
+  const [organization, setOrganization] = useState<OrganizationState>(INITIAL_ORGANIZATION);
   const [pendingCopy, setPendingCopy] = useState<DayRecord | null>(null);
   const toastTimer = useRef<number | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const currentUser = users[0];
   const isAdmin = currentUser?.role === 'super_admin';
-  const canReviewTeam = currentUser?.canReviewTeam === true;
+  const canReviewTeam = currentUser
+    ? isLeaderAt(organization, currentUser.id, todayKey)
+    : false;
   const activities = useMemo(() => buildActivities(config), [config]);
   const stats = useMemo(() => monthStats(state.days, view.y, view.m), [state.days, view]);
   const editableFrom = editableFromKey(todayKey, config.backfillDays);
@@ -435,7 +443,10 @@ export default function TimesheetApp() {
           </main>
         </>
       ) : page === 'team' && canReviewTeam ? (
-        <TeamPage />
+        <TeamPage
+          organization={organization}
+          currentUserId={currentUser?.id ?? ''}
+        />
       ) : isAdmin ? (
         <main>
           <AdminPage
@@ -445,6 +456,7 @@ export default function TimesheetApp() {
             year={view.y}
             month={view.m}
             feedback={feedback}
+            organization={organization}
             onUsersChange={(next) => {
               setUsers(next);
               saveUsers(next);
@@ -454,6 +466,7 @@ export default function TimesheetApp() {
               saveConfig(next);
             }}
             onFeedbackChange={setFeedback}
+            onOrganizationChange={setOrganization}
           />
         </main>
       ) : null}

@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import FeedbackWordCloud from './FeedbackWordCloud';
+import OrganizationPanel from './OrganizationPanel';
 import type { AdminConfig } from './lib/config';
 import { buildActivities } from './lib/config';
 import type { DayRecord } from './lib/model';
 import type { FeedbackItem } from './lib/feedback';
 import type { AppUser, UserRole } from './lib/users';
+import type { OrganizationState } from './lib/organization';
 import { Icon, Modal } from './ui';
 
-type AdminTab = 'config' | 'roster' | 'export' | 'feedback' | 'api_keys';
+type AdminTab = 'config' | 'organization' | 'roster' | 'export' | 'feedback' | 'api_keys';
 
 interface Props {
   users: AppUser[];
@@ -16,9 +18,11 @@ interface Props {
   year: number;
   month: number;
   feedback: FeedbackItem[];
+  organization: OrganizationState;
   onUsersChange: (users: AppUser[]) => void;
   onConfigChange: (config: AdminConfig) => void;
   onFeedbackChange: (feedback: FeedbackItem[]) => void;
+  onOrganizationChange: (organization: OrganizationState) => void;
 }
 
 interface ApiKeyRow {
@@ -33,6 +37,7 @@ interface ApiKeyRow {
 
 const TAB_LABELS: Array<[AdminTab, string]> = [
   ['config', '基础配置'],
+  ['organization', '组织与权限'],
   ['roster', '部门员工花名册'],
   ['export', '数据导出'],
   ['feedback', '匿名反馈'],
@@ -58,9 +63,11 @@ export default function AdminPage({
   year,
   month,
   feedback,
+  organization,
   onUsersChange,
   onConfigChange,
   onFeedbackChange,
+  onOrganizationChange,
 }: Props) {
   const [tab, setTab] = useState<AdminTab>('config');
   const [dimensionsOpen, setDimensionsOpen] = useState(false);
@@ -401,6 +408,13 @@ export default function AdminPage({
             </div>
           </section>
         </>
+      ) : null}
+
+      {tab === 'organization' ? (
+        <OrganizationPanel
+          organization={organization}
+          onChange={onOrganizationChange}
+        />
       ) : null}
 
       {tab === 'roster' ? (
