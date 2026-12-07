@@ -8,80 +8,105 @@ export interface TeamMember {
   department: string;
 }
 
-export type TeamDayStatus = 'complete' | 'partial' | 'empty' | 'off';
-
-export interface TeamDayCell {
-  date: string;
+export interface ActivityTotal {
+  code: string;
+  businessLine: string;
+  product: string;
+  purpose: string;
   hours: number;
-  targetHours: number;
-  unlinkedHours: number;
-  status: TeamDayStatus;
+}
+
+export type FillStatus = 'complete' | 'partial' | 'empty';
+
+export interface DayFillStatus {
+  date: string;
+  status: FillStatus;
 }
 
 export interface TeamMemberWeek {
   member: TeamMember;
-  days: TeamDayCell[];
-  totalHours: number;
-  unlinkedHours: number;
+  activityTotals: ActivityTotal[];
+  days: DayFillStatus[];
 }
 
-export const TEAM_MEMBERS: TeamMember[] = [
+export interface TeamWeek {
+  start: string;
+  end: string;
+  days: string[];
+  members: TeamMemberWeek[];
+}
+
+const MEMBERS: TeamMember[] = [
   { id: 'user-3', name: '陈晓', employeeNo: 'MG-0003', department: '运营交付二组' },
   { id: 'user-4', name: '李敏', employeeNo: 'MG-0004', department: '运营交付二组' },
   { id: 'user-5', name: '周晨', employeeNo: 'MG-0005', department: '结算支持组' },
   { id: 'user-6', name: '王峰', employeeNo: 'MG-0006', department: '运营交付二组' },
 ];
 
-const PLANS = [
-  [8, 8, 8, 8, 8],
-  [8, 8, 6, 8, 8],
-  [8, 0, 8, 8, 4],
-  [6, 8, 8, 0, 8],
-];
+const DAILY_HOURS: Record<string, number[]> = {
+  'user-3': [8, 8, 4, 8, 8],
+  'user-4': [8, 6, 8, 0, 8],
+  'user-5': [4, 8, 8, 8, 6],
+  'user-6': [8, 8, 8, 8, 8],
+};
 
-export function getWeekStartKey(date: Date): string {
-  return toKey(startOfWeekMonday(date));
+const ACTIVITY_TOTALS: Record<string, Array<[string, number]>> = {
+  'user-3': [
+    ['UG-OD-运营', 20],
+    ['CDI-BL-交付', 16],
+  ],
+  'user-4': [
+    ['UG-AirtimeLending-运营', 16],
+    ['GH-OD-运营', 8],
+    ['CDI-BL-交付', 6],
+  ],
+  'user-5': [
+    ['UG-OD-运营', 12],
+    ['UG-OD-交付', 10],
+    ['GH-OD-运营', 12],
+  ],
+  'user-6': [
+    ['CDI-OD-运营', 24],
+    ['CDI-BL-交付', 16],
+  ],
+};
+
+function statusForHours(hours: number): FillStatus {
+  if (hours >= 8) return 'complete';
+  return hours > 0 ? 'partial' : 'empty';
 }
 
-export function shiftWeek(weekStartKey: string, weeks: number): string {
-  return toKey(addDays(fromKey(weekStartKey), weeks * 7));
+function activityTotal(code: string, hours: number): ActivityTotal {
+  const [businessLine = code, product = '', purpose = ''] = code.split('-');
+  return { code, businessLine, product, purpose, hours };
 }
 
-export function buildTeamWeek(weekStartKey: string): TeamMemberWeek[] {
-  const monday = fromKey(weekStartKey);
-  const weekVariant = Math.abs(Math.floor(monday.getTime() / 604_800_000)) % PLANS.length;
-  return TEAM_MEMBERS.map((member, memberIndex) => {
-    let workdayIndex = 0;
-    const days = Array.from({ length: 7 }, (_, offset) => {
-      const date = addDays(monday, offset);
-      const workday = isWorkday(date);
-      if (!workday) {
-        return {
-          date: toKey(date),
-          hours: 0,
-          targetHours: 0,
-          unlinkedHours: 0,
-          status: 'off' as const,
-        };
-      }
-      const plan = PLANS[(memberIndex + weekVariant) % PLANS.length];
-      const hours = plan[workdayIndex % plan.length];
-      workdayIndex += 1;
-      const unlinkedHours =
-        hours > 0 && (memberIndex + offset + weekVariant) % 4 === 0 ? Math.min(2, hours) : 0;
+export function previousWeekStartKey(today = new Date()): string {
+  return toKey(addDays(startOfWeekMonday(today), -7));
+}
+
+export function buildPreviousWeek(weekStartKey: string): TeamWeek {
+  const start = fromKey(weekStartKey);
+  const workdays = Array.from({ length: 7 }, (_, offset) => addDays(start, offset)).filter(
+    (date) => isWorkday(date),
+  );
+  const days = workdays.map(toKey);
+  return {
+    start: days[0] ?? weekStartKey,
+    end: days[days.length - 1] ?? weekStartKey,
+    days,
+    members: MEMBERS.map((member) => {
+      const hours = DAILY_HOURS[member.id] ?? [];
       return {
-        date: toKey(date),
-        hours,
-        targetHours: 8,
-        unlinkedHours,
-        status: hours >= 8 ? ('complete' as const) : hours > 0 ? ('partial' as const) : ('empty' as const),
+        member,
+        activityTotals: (ACTIVITY_TOTALS[member.id] ?? []).map(([code, total]) =>
+          activityTotal(code, total),
+        ),
+        days: days.map((date, index) => ({
+          date,
+          status: statusForHours(hours[index] ?? 0),
+        })),
       };
-    });
-    return {
-      member,
-      days,
-      totalHours: days.reduce((sum, day) => sum + day.hours, 0),
-      unlinkedHours: days.reduce((sum, day) => sum + day.unlinkedHours, 0),
-    };
-  });
+    }),
+  };
 }

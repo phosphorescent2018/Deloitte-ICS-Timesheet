@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import ActivityPicker from './ActivityPicker';
-import KiPicker from './KiPicker';
 import LocationPicker from './LocationPicker';
 import RequirementPicker from './RequirementPicker';
 import { formatLongDate, useI18n } from './i18n';
 import type { LocationOption } from './lib/catalog';
 import type { ActivityCode } from './lib/config';
-import type { KiOption } from './lib/ki';
 import type { ActivityLine, DayRecord, DayStatus } from './lib/model';
 import type { RequirementOption } from './lib/requirements';
 import { Icon, StatusPill } from './ui';
@@ -14,7 +12,6 @@ import { Icon, StatusPill } from './ui';
 interface Props {
   draft: DayRecord;
   activities: ActivityCode[];
-  kiOptions: KiOption[];
   requirements: RequirementOption[];
   locations: LocationOption[];
   status: DayStatus;
@@ -34,7 +31,6 @@ interface Props {
 export default function DayEditor({
   draft,
   activities,
-  kiOptions,
   requirements,
   locations,
   status,
@@ -124,7 +120,6 @@ export default function DayEditor({
                   <span className="required-mark">*</span>
                   {t('th.activity')}
                 </div>
-                <div className="sh-ki">{t('field.ki')}</div>
                 <div className="sh-date">
                   <span className="required-mark">*</span>
                   {t('field.hours')}
@@ -145,27 +140,8 @@ export default function DayEditor({
                         activities={activities}
                         disabled={locked}
                         invalid={!line.code && line.hours > 0}
-                        onChange={(code) =>
-                          onLineChange(line.id, {
-                            code,
-                            ...(code !== line.code ? { kiId: '' } : {}),
-                          })
-                        }
+                        onChange={(code) => onLineChange(line.id, { code })}
                       />
-                    </div>
-                    <div className="cell-ki">
-                      {line.sourceType === 'leave_sync' ? (
-                        <div className="ki-awaiting">{t('ki.systemItem')}</div>
-                      ) : line.code ? (
-                        <KiPicker
-                          value={line.kiId}
-                          options={kiOptions}
-                          disabled={locked}
-                          onChange={(kiId) => onLineChange(line.id, { kiId })}
-                        />
-                      ) : (
-                        <div className="ki-awaiting">{t('ki.selectWorkItemFirst')}</div>
-                      )}
                     </div>
                     <div className="cell-value">
                       <div className="hours-field">

@@ -7,7 +7,6 @@ import mindigitalMark from './assets/mindigital-mark.svg';
 import AdminPage from './AdminPage';
 import TeamPage from './TeamPage';
 import { buildActivities, loadConfig, saveConfig, type AdminConfig } from './lib/config';
-import { buildKiOptions, INITIAL_OKR_NODES, type OkrNode } from './lib/ki';
 import { loadUsers, saveUsers, type AppUser } from './lib/users';
 import { createFeedback, type FeedbackItem } from './lib/feedback';
 import {
@@ -64,9 +63,6 @@ export default function TimesheetApp() {
   const [config, setConfig] = useState<AdminConfig>(() => loadConfig());
   const [users, setUsers] = useState<AppUser[]>(() => loadUsers());
   const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
-  const [okrNodes, setOkrNodes] = useState<OkrNode[]>(() =>
-    INITIAL_OKR_NODES.map((node) => ({ ...node })),
-  );
   const [pendingCopy, setPendingCopy] = useState<DayRecord | null>(null);
   const toastTimer = useRef<number | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -75,7 +71,6 @@ export default function TimesheetApp() {
   const isAdmin = currentUser?.role === 'super_admin';
   const canReviewTeam = currentUser?.canReviewTeam === true;
   const activities = useMemo(() => buildActivities(config), [config]);
-  const kiOptions = useMemo(() => buildKiOptions(okrNodes), [okrNodes]);
   const stats = useMemo(() => monthStats(state.days, view.y, view.m), [state.days, view]);
   const editableFrom = editableFromKey(todayKey, config.backfillDays);
   const selectedDate = fromKey(selectedKey);
@@ -420,7 +415,6 @@ export default function TimesheetApp() {
                 <DayEditor
                   draft={draft}
                   activities={activities}
-                  kiOptions={kiOptions}
                   requirements={REQUIREMENTS}
                   locations={config.locations}
                   status={statusOf(draft)}
@@ -441,7 +435,7 @@ export default function TimesheetApp() {
           </main>
         </>
       ) : page === 'team' && canReviewTeam ? (
-        <TeamPage nodes={okrNodes} onChange={setOkrNodes} />
+        <TeamPage />
       ) : isAdmin ? (
         <main>
           <AdminPage
