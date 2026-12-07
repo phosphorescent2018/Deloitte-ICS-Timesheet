@@ -74,7 +74,6 @@ export default function AdminPage({
   const [manageLine, setManageLine] = useState<string | null>(null);
   const [accountSearch, setAccountSearch] = useState('');
   const [rosterSearch, setRosterSearch] = useState('');
-  const [rosterTab, setRosterTab] = useState<'roster' | 'mapping'>('roster');
   const [apiKeyName, setApiKeyName] = useState('');
   const [apiKeys, setApiKeys] = useState<ApiKeyRow[]>([]);
   const [newSecret, setNewSecret] = useState<string | null>(null);
@@ -438,22 +437,6 @@ export default function AdminPage({
               </button>
             </div>
           </div>
-          <div className="roster-subtabs" role="tablist">
-            <button
-              type="button"
-              className={rosterTab === 'roster' ? 'is-active' : undefined}
-              onClick={() => setRosterTab('roster')}
-            >
-              花名册
-            </button>
-            <button
-              type="button"
-              className={rosterTab === 'mapping' ? 'is-active' : undefined}
-              onClick={() => setRosterTab('mapping')}
-            >
-              岗位映射
-            </button>
-          </div>
           <div className="roster-table-wrap">
             <table className="roster-table">
               <thead>
@@ -464,7 +447,7 @@ export default function AdminPage({
                   <th>在职状态</th>
                   <th>状态变更日期</th>
                   <th>职级</th>
-                  <th>{rosterTab === 'mapping' ? '内部岗位映射' : '岗位（内部）'}</th>
+                  <th>岗位（内部）</th>
                   <th>岗位（外部）</th>
                   <th>生效时间</th>
                 </tr>
