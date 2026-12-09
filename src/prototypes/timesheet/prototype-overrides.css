@@ -859,3 +859,292 @@
     grid-column: 2;
   }
 }
+
+/* ---------------- OKR configuration ---------------- */
+
+.okr-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.okr-card {
+  padding: 18px;
+}
+
+.okr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.okr-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.okr-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.okr-month {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #748078;
+  font-size: 10px;
+}
+
+.okr-month input {
+  width: 142px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #303940;
+  font: inherit;
+  font-size: 12px;
+}
+
+.okr-actions .btn {
+  min-height: 32px;
+}
+
+.okr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 12px;
+}
+
+.okr-summary span {
+  padding: 5px 9px;
+  border: 1px solid #e0e6e9;
+  border-radius: 999px;
+  background: #f7f9fa;
+  color: #65716c;
+  font-size: 10.5px;
+}
+
+.okr-summary strong {
+  margin-right: 2px;
+  color: #28332d;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.okr-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.okr-table {
+  width: 100%;
+  min-width: 920px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11.5px;
+}
+
+.okr-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #f4f6f8;
+  color: #566169;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.okr-table th:nth-child(1) { width: 11%; }
+.okr-table th:nth-child(2) { width: 23%; }
+.okr-table th:nth-child(3) { width: 19%; }
+.okr-table th:nth-child(4) { width: 29%; }
+.okr-table th:nth-child(5) { width: 18%; }
+
+.okr-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  color: #35404a;
+  vertical-align: top;
+}
+
+.okr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.okr-table tbody tr:hover {
+  background: #f8faf6;
+}
+
+.okr-table code {
+  color: #385b23;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.okr-ki-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.okr-ki-cell strong {
+  color: #344038;
+  font-size: 11.5px;
+}
+
+.okr-ki-cell small {
+  color: #8a949b;
+  font-size: 9.5px;
+}
+
+.okr-objectives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.okr-objectives span {
+  padding: 3px 6px;
+  border: 1px solid #e1e8dc;
+  border-radius: 4px;
+  background: #f8fbf5;
+  color: #4f6446;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+.okr-owner {
+  color: #68746d;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.okr-empty-cell {
+  padding: 28px 12px !important;
+  color: #8b959c !important;
+  text-align: center;
+}
+
+.okr-status {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+}
+
+.okr-status.is-ok {
+  color: #40782a;
+}
+
+.okr-status.is-error {
+  color: var(--danger);
+}
+
+.okr-import {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.okr-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d9e0e4;
+  border-radius: 6px;
+  background: #fff;
+  color: #44504a;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.okr-file:hover {
+  border-color: #b8c8b7;
+  background: #f8faf6;
+}
+
+.okr-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.okr-import-hint {
+  margin: 0;
+  color: #7b858c;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.okr-import-text {
+  width: 100%;
+  min-height: 250px;
+  padding: 11px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  resize: vertical;
+  text-align: left;
+}
+
+.okr-import-errors {
+  max-height: 150px;
+  margin: 0;
+  padding: 10px 12px 10px 30px;
+  overflow: auto;
+  border: 1px solid #efd3d0;
+  border-radius: 6px;
+  background: #fff8f7;
+  color: #a4392e;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .okr-card {
+    padding: 14px;
+  }
+
+  .okr-head {
+    flex-direction: column;
+  }
+
+  .okr-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .okr-month {
+    width: 100%;
+  }
+
+  .okr-month input {
+    width: 100%;
+  }
+
+  .okr-actions .btn {
+    flex: 1 1 140px;
+  }
+}

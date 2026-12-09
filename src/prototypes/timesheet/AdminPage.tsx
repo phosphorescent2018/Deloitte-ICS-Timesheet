@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import FeedbackWordCloud from './FeedbackWordCloud';
+import OkrPanel from './OkrPanel';
 import OrganizationPanel from './OrganizationPanel';
 import type { AdminConfig } from './lib/config';
 import { buildActivities } from './lib/config';
@@ -7,9 +8,17 @@ import type { DayRecord } from './lib/model';
 import type { FeedbackItem } from './lib/feedback';
 import type { AppUser, UserRole } from './lib/users';
 import type { OrganizationState } from './lib/organization';
+import { NO_KR_ID, type OkrState } from './lib/okr';
 import { Icon, Modal } from './ui';
 
-type AdminTab = 'config' | 'organization' | 'roster' | 'export' | 'feedback' | 'api_keys';
+type AdminTab =
+  | 'config'
+  | 'okr'
+  | 'organization'
+  | 'roster'
+  | 'export'
+  | 'feedback'
+  | 'api_keys';
 
 interface Props {
   users: AppUser[];
@@ -19,10 +28,12 @@ interface Props {
   month: number;
   feedback: FeedbackItem[];
   organization: OrganizationState;
+  okr: OkrState;
   onUsersChange: (users: AppUser[]) => void;
   onConfigChange: (config: AdminConfig) => void;
   onFeedbackChange: (feedback: FeedbackItem[]) => void;
   onOrganizationChange: (organization: OrganizationState) => void;
+  onOkrChange: (okr: OkrState) => void;
 }
 
 interface ApiKeyRow {
@@ -37,6 +48,7 @@ interface ApiKeyRow {
 
 const TAB_LABELS: Array<[AdminTab, string]> = [
   ['config', '基础配置'],
+  ['okr', 'OKR 配置'],
   ['organization', '组织与权限'],
   ['roster', '部门员工花名册'],
   ['export', '数据导出'],
@@ -64,10 +76,12 @@ export default function AdminPage({
   month,
   feedback,
   organization,
+  okr,
   onUsersChange,
   onConfigChange,
   onFeedbackChange,
   onOrganizationChange,
+  onOkrChange,
 }: Props) {
   const [tab, setTab] = useState<AdminTab>('config');
   const [dimensionsOpen, setDimensionsOpen] = useState(false);
@@ -106,22 +120,56 @@ export default function AdminPage({
   };
 
   const exportTimesheets = () => {
-    const headers = ['姓名', '工号', '部门', '日期', '工作地点', '工作项', '投入目的', '工时', '需求', '备注'];
+    const headers = [
+      '姓名',
+      '工号',
+      '部门',
+      '日期',
+      '工作地点',
+      '工作项',
+      '投入目的',
+      'KR关联',
+      'KI编号',
+      'KI内容',
+      'O关联',
+      'KR Owner',
+      'KR Partner',
+      '工时',
+      '需求',
+      '备注',
+    ];
     const rows = monthDays.flatMap((day) =>
       day.lines
         .filter((line) => line.code || line.hours)
-        .map((line) => [
-          users[0]?.name ?? '',
-          users[0]?.employeeId ?? '',
-          users[0]?.department ?? '',
-          day.date,
-          config.locations.find((location) => location.value === day.location)?.labelZh ?? day.location,
-          line.code,
-          line.code.split('-').slice(-1)[0] ?? '',
-          line.hours,
-          line.requirementTitle,
-          line.remark,
-        ]),
+        .map((line) => {
+          const objectiveCodes = line.objectiveCodes.split(';').filter(Boolean);
+          const objectiveTitles = line.objectiveTitles.split(';').filter(Boolean);
+          return [
+            users[0]?.name ?? '',
+            users[0]?.employeeId ?? '',
+            users[0]?.department ?? '',
+            day.date,
+            config.locations.find((location) => location.value === day.location)?.labelZh ??
+              day.location,
+            line.code,
+            line.code.split('-').slice(-1)[0] ?? '',
+            line.krId === NO_KR_ID
+              ? '无关联KR'
+              : line.krId
+                ? `${line.krTitle}(${line.krCode})`
+                : '',
+            line.kiCode,
+            line.kiTitle,
+            objectiveCodes
+              .map((code, index) => `${code} ${objectiveTitles[index] ?? ''}`.trim())
+              .join('；'),
+            line.owner,
+            line.partner,
+            line.hours,
+            line.requirementTitle,
+            line.remark,
+          ];
+        }),
     );
     csvDownload(`Mindigital_工时导出_${selectedMonth}.csv`, headers, rows);
   };
@@ -409,6 +457,10 @@ export default function AdminPage({
         </>
       ) : null}
 
+      {tab === 'okr' ? (
+        <OkrPanel okr={okr} defaultMonth={selectedMonth} onChange={onOkrChange} />
+      ) : null}
+
       {tab === 'organization' ? (
         <OrganizationPanel
           organization={organization}
@@ -510,6 +562,7 @@ export default function AdminPage({
                     <th>日期</th>
                     <th>工作地点</th>
                     <th>工作项</th>
+                    <th>KR</th>
                     <th>原始工时</th>
                     <th>调整后工时</th>
                     <th>原因</th>
@@ -527,6 +580,13 @@ export default function AdminPage({
                               '—'}
                           </td>
                           <td>{line.code}</td>
+                          <td>
+                            {line.krId === NO_KR_ID
+                              ? '无关联KR'
+                              : line.krId
+                                ? `${line.krTitle}(${line.krCode})`
+                                : '—'}
+                          </td>
                           <td>{line.hours.toFixed(1)}</td>
                           <td>
                             <input className="input" defaultValue={line.hours.toFixed(1)} />

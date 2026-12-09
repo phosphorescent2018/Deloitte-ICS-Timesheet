@@ -1,7 +1,8 @@
 import { daysInMonth, fromKey, isWeekend, round1, toKey } from './date';
 import { isWorkday } from './holidays';
+import { EMPTY_OKR_SNAPSHOT, type OkrSnapshot } from './okr';
 
-export interface ActivityLine {
+export interface ActivityLine extends OkrSnapshot {
   id: string;
   code: string;
   hours: number;
@@ -42,6 +43,7 @@ export function uid(prefix = 'line'): string {
 
 export function createLine(code = ''): ActivityLine {
   return {
+    ...EMPTY_OKR_SNAPSHOT,
     id: uid(),
     code,
     hours: 0,
@@ -106,6 +108,9 @@ export function validateDay(day: DayRecord): ValidationIssue[] {
     if (line.hours < 0) issues.push({ key: 'err.lineNegative', vars });
     if (Math.abs(line.hours * 2 - Math.round(line.hours * 2)) > 1e-9) {
       issues.push({ key: 'err.lineHalfHour', vars });
+    }
+    if (line.sourceType === 'manual' && (line.code || line.hours > 0) && !line.krId) {
+      issues.push({ key: 'err.lineKr', vars });
     }
   });
 

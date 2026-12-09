@@ -75,8 +75,10 @@ ics-timesheet/
 │       ├── Calendar.tsx              # 月历（6×7 网格、状态色、节假日标记）
 │       ├── DayEditor.tsx             # 每日填报明细表（工作项、工时、备注、增删行）
 │       ├── ActivityPicker.tsx        # 可搜索的工作项代码选择器
+│       ├── KrPicker.tsx              # KR 搜索与“无关联KR”选择
 │       ├── MonthView.tsx             # 月视图（按天列表）
-│       ├── AdminPage.tsx             # 后台配置：基础数据、用户、匿名反馈、导出
+│       ├── AdminPage.tsx             # 后台配置：基础数据、OKR、用户、匿名反馈、导出
+│       ├── OkrPanel.tsx              # 月度 OKR 配置、N:N 关系展示与表格导入
 │       ├── ui.tsx                    # Icon / Modal / Toast / StatusPill 等通用件
 │       ├── i18n.tsx                  # 中英文词典与语言上下文
 │       ├── timesheet.css             # 全部样式
@@ -85,6 +87,7 @@ ics-timesheet/
 │           ├── date.ts               # 日期解析、格式化、周计算、可编辑范围判定
 │           ├── holidays.ts           # 2026 年法定节假日、调休上班日、isWorkday
 │           ├── model.ts              # 数据模型、状态判定、校验、月度统计
+│           ├── okr.ts                # O/KR/KI 月度配置、关系与导入校验
 │           ├── config.ts             # 业务线/产品/阶段配置与组合生成
 │           ├── users.ts              # 默认用户、角色、ID 生成
 │           ├── feedback.ts           # 匿名反馈数据模型与创建函数
@@ -337,14 +340,16 @@ statusOf(day):
 | `TimesheetApp` | 全局状态、业务流程、弹窗编排 | `state`、`draft`、`config`、`page`、`mode`、`view`、`authed`；用户胶囊采用 3.2 秒原地二次确认退出 |
 | `LoginPage` | 登录页（演示） | 企业微信登录 / 邮箱密码登录，点击均直接调用 `onLogin`，无校验；底部「匿名反馈」打开弹窗，提交调用 `onFeedback` |
 | `Calendar` | 6×7 月历 | `year/month`、`selectedKey`、`todayKey`、`editableFrom`、`days`、`onSelect/onPrev/onNext/onToday` |
-| `DayEditor` | 当日明细表 | `draft`、`activities`、`issues`、`onLineChange`、`onAddLine`、`onRemoveLine`、`onSave`、`onPrefill`、`onCopyLast` |
+| `DayEditor` | 当日明细表 | `draft`、`activities`、`krOptions`、`issues`、`onLineChange`、`onAddLine`、`onRemoveLine`、`onSave`、`onPrefill`、`onCopyLast` |
 | `ActivityPicker` | 可搜索下拉 | `activities`、`value`、`onChange`；按业务线分组，支持键盘与搜索 |
+| `KrPicker` | KR 可搜索下拉 | `options`、`value`、`onChange`；固定包含“无关联KR” |
 | `MonthView` | 按月表格 | `year/month`、`days`、`stats`、`onSelect` |
 | `AdminPage` | 基础数据 / 用户 / 匿名反馈 / 导出 | `config`、`activities`、`days`、`year/month`、`users`、`feedback`、`onChange`、`onUsersChange`、`onFeedbackChange`、`onBack` |
+| `OkrPanel` | 月度 OKR 配置 | 按年月展示 O/KR/KI；支持 CSV/TSV 模板下载和整月覆盖导入 |
 | `FeedbackWordCloud` | 匿名反馈空状态的反馈热词动效 | 仅 `feedback.length === 0` 时渲染；canvas 词云，支持中英文、`prefers-reduced-motion` 静态降级 |
 | `ui.tsx` | `Icon`、`Modal`、`Toast`、`StatusPill` | 纯展示组件 |
 
-`DayEditor` 的列结构：Work item / 日期列（`MM/DD`）/ Remark / Operation。Operation 列只保留红色删除按钮；Work item 选择器右侧有复制图标（复制工作项代码，成功后短暂变绿勾）；客户名称列与工作项详情弹窗已在迭代中移除。
+`DayEditor` 的列结构：Work item / KR / 工时 / 需求 / 备注 / Operation。Operation 列只保留红色删除按钮；有工作项或工时的行必须选择 KR 或“无关联KR”。
 
 ---
 
@@ -389,14 +394,24 @@ statusOf(day):
 - 实际格式：**CSV（UTF-8 BOM，CRLF）**，Excel 可直接打开
 - 文件名：`工时明细_YYYY-MM.csv`
 - 每行 = 一条工作项明细；只导出有工时的记录
-- 15 列：
+- 16 列：
 
 ```
-序号、员工姓名、员工工号、部门、业务线、产品、业务阶段、
-日期、星期、工作地点、状态、工作项代码、本行工时、备注、保存时间
+姓名、工号、部门、日期、工作地点、工作项、投入目的、KR关联、
+KI编号、KI内容、O关联、KR Owner、KR Partner、工时、需求、备注
 ```
 
 > 目前导出的是「当前演示用户」的数据；因为原型只有一名填报用户的会话数据。接后端后应按员工维度聚合。
+
+### 10.3.1 OKR 配置与工时关联
+
+- 关系：`O ↔ KR` 为 N:N；`KR → KI` 为 N:1。
+- 每月维护独立配置；工时页只加载当前业务日所属月份的 KR。
+- KR 为必选项，但可以显式选择“无关联KR”。
+- KR 选项展示格式：`KR内容(KR编号)`，例如 `UG放款增长5%(MTN1-01)`。
+- 工时行保存 KR 编号、KR 内容、KI 编号、KI 内容、O 编号与名称快照；后续配置换月或覆盖导入不改变历史快照。
+- 后台“OKR 配置”支持模板下载、CSV/TSV 文件导入和直接粘贴；模板列：年月、O编号、O内容、KR编号、KR内容、KI编号、KI内容、Owner、Partner。
+- 导入采用整月覆盖并先做全量校验；同一 KR 的 KI、内容或负责人冲突、缺失字段或跨月数据会拒绝整次导入。
 
 ### 10.4 匿名反馈
 
@@ -566,9 +581,10 @@ curl -s http://127.0.0.1:5178/api/health
 3. **单用户视图**：填报页固定展示演示员工；用户管理只是数据维护，不影响当前登录人。
 4. **节假日仅 2026 年**：其它年份会按普通周末规则处理。
 5. **导出为 CSV**：不是真正的 `.xlsx`，但 Excel 可直接打开；导出范围为当前演示用户。
-6. **无路由**：页面切换靠 `page` state，刷新后回到填报页。
-7. **浏览器要求**：现代 Chromium / Safari；不支持 IE。
-8. **匿名反馈前端仅内存**：页面提交只存在当前会话；后端已有 `/api/feedback`（含管理端列表/状态/删除），但前端尚未接入，真实上线还需服务端校验与限流。
+6. **OKR 配置只在会话内**：原型支持 CSV/TSV 导入，刷新后恢复默认月度配置；生产接入时需替换为服务端版本表与关系表。
+7. **无路由**：页面切换靠 `page` state，刷新后回到填报页。
+8. **浏览器要求**：现代 Chromium / Safari；不支持 IE。
+9. **匿名反馈前端仅内存**：页面提交只存在当前会话；后端已有 `/api/feedback`（含管理端列表/状态/删除），但前端尚未接入，真实上线还需服务端校验与限流。
 
 ---
 
@@ -595,7 +611,7 @@ export async function loadState(): Promise<AppState> {
 
 ### 16.3 真实 Excel 导出
 
-引入 `xlsx` 或 `exceljs`，把当前 CSV 行数据写入 workbook，保留同样 15 列，文件名改为 `.xlsx`。服务端导出时可加权限校验与审计日志。
+引入 `xlsx` 或 `exceljs`，把当前 CSV 行数据写入 workbook，保留同样 16 列，文件名改为 `.xlsx`。服务端导出时可加权限校验与审计日志。
 
 ### 16.4 权限与登录
 
@@ -625,7 +641,7 @@ Record<employeeId, Record<dateKey, DayRecord>>
 - [ ] 校验：负数、超 24 小时、填工时未选工作项均被阻断
 - [ ] Prefill / Copy / Save 三个动作与 Toast 文案正确
 - [ ] 中英文切换后所有文案、日期格式、页面标题正确
-- [ ] 后台：基础数据增删、用户增删改、导出 CSV 15 列
+- [ ] 后台：基础数据增删、用户增删改、OKR 月度配置、导出 CSV 16 列
 - [ ] GitHub Actions 构建成功，线上地址可访问
 
 ---

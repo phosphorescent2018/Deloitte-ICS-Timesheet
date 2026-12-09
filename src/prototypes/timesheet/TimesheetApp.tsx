@@ -15,6 +15,12 @@ import {
   type OrganizationState,
 } from './lib/organization';
 import {
+  createInitialOkrState,
+  keyResultOptionsForMonth,
+  monthOfDate,
+  type OkrState,
+} from './lib/okr';
+import {
   addDays,
   editableFromKey,
   fromKey,
@@ -50,10 +56,11 @@ function draftFor(state: AppState, key: string): DayRecord {
 
 export default function TimesheetApp() {
   const { t, lang, setLang } = useI18n();
-  const [state, setState] = useState<AppState>(() => loadState());
+  const [okr, setOkr] = useState<OkrState>(() => createInitialOkrState());
+  const [state, setState] = useState<AppState>(() => loadState(okr));
   const [todayKey, setTodayKey] = useState(() => toKey(new Date()));
   const [selectedKey, setSelectedKey] = useState(todayKey);
-  const [draft, setDraft] = useState<DayRecord>(() => draftFor(loadState(), todayKey));
+  const [draft, setDraft] = useState<DayRecord>(() => draftFor(state, todayKey));
   const [dirty, setDirty] = useState(false);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [view, setView] = useState(() => {
@@ -79,6 +86,10 @@ export default function TimesheetApp() {
     ? isLeaderAt(organization, currentUser.id, todayKey)
     : false;
   const activities = useMemo(() => buildActivities(config), [config]);
+  const krOptions = useMemo(
+    () => keyResultOptionsForMonth(okr, monthOfDate(selectedKey)),
+    [okr, selectedKey],
+  );
   const stats = useMemo(() => monthStats(state.days, view.y, view.m), [state.days, view]);
   const editableFrom = editableFromKey(todayKey, config.backfillDays);
   const selectedDate = fromKey(selectedKey);
@@ -423,6 +434,7 @@ export default function TimesheetApp() {
                 <DayEditor
                   draft={draft}
                   activities={activities}
+                  krOptions={krOptions}
                   requirements={REQUIREMENTS}
                   locations={config.locations}
                   status={statusOf(draft)}
@@ -457,6 +469,7 @@ export default function TimesheetApp() {
             month={view.m}
             feedback={feedback}
             organization={organization}
+            okr={okr}
             onUsersChange={(next) => {
               setUsers(next);
               saveUsers(next);
@@ -467,6 +480,7 @@ export default function TimesheetApp() {
             }}
             onFeedbackChange={setFeedback}
             onOrganizationChange={setOrganization}
+            onOkrChange={setOkr}
           />
         </main>
       ) : null}

@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import ActivityPicker from './ActivityPicker';
+import KrPicker from './KrPicker';
 import LocationPicker from './LocationPicker';
 import RequirementPicker from './RequirementPicker';
 import { formatLongDate, useI18n } from './i18n';
 import type { LocationOption } from './lib/catalog';
 import type { ActivityCode } from './lib/config';
 import type { ActivityLine, DayRecord, DayStatus } from './lib/model';
+import {
+  NO_KR_ID,
+  NO_RELATION_OKR_SNAPSHOT,
+  type KeyResultOption,
+} from './lib/okr';
 import type { RequirementOption } from './lib/requirements';
 import { Icon, StatusPill } from './ui';
 
 interface Props {
   draft: DayRecord;
   activities: ActivityCode[];
+  krOptions: KeyResultOption[];
   requirements: RequirementOption[];
   locations: LocationOption[];
   status: DayStatus;
@@ -31,6 +38,7 @@ interface Props {
 export default function DayEditor({
   draft,
   activities,
+  krOptions,
   requirements,
   locations,
   status,
@@ -120,6 +128,10 @@ export default function DayEditor({
                   <span className="required-mark">*</span>
                   {t('th.activity')}
                 </div>
+                <div className="sh-kr">
+                  <span className="required-mark">*</span>
+                  {t('th.kr')}
+                </div>
                 <div className="sh-date">
                   <span className="required-mark">*</span>
                   {t('field.hours')}
@@ -141,6 +153,27 @@ export default function DayEditor({
                         disabled={locked}
                         invalid={!line.code && line.hours > 0}
                         onChange={(code) => onLineChange(line.id, { code })}
+                      />
+                    </div>
+                    <div className="cell-value cell-kr">
+                      <KrPicker
+                        index={index}
+                        value={line.krId}
+                        options={krOptions}
+                        disabled={locked}
+                        fallbackLabel={
+                          line.krId && line.krId !== NO_KR_ID
+                            ? `${line.krTitle}(${line.krCode})`
+                            : ''
+                        }
+                        invalid={
+                          line.sourceType === 'manual' &&
+                          (Boolean(line.code) || line.hours > 0) &&
+                          !line.krId
+                        }
+                        onChange={(option) =>
+                          onLineChange(line.id, option ? option.snapshot : NO_RELATION_OKR_SNAPSHOT)
+                        }
                       />
                     </div>
                     <div className="cell-value">

@@ -1469,7 +1469,13 @@ input[type='number'] {
 
 .sheet-head {
   display: grid;
-  grid-template-columns: minmax(170px, 0.68fr) 160px minmax(170px, 0.8fr) 180px 76px;
+  grid-template-columns:
+    minmax(180px, 0.95fr)
+    minmax(210px, 1.08fr)
+    120px
+    minmax(160px, 0.78fr)
+    minmax(140px, 0.72fr)
+    64px;
   background: #0f1419;
   border-radius: 0;
   color: #fff;
@@ -1490,7 +1496,13 @@ input[type='number'] {
 
 .sheet-row {
   display: grid;
-  grid-template-columns: minmax(170px, 0.68fr) 160px minmax(170px, 0.8fr) 180px 76px;
+  grid-template-columns:
+    minmax(180px, 0.95fr)
+    minmax(210px, 1.08fr)
+    120px
+    minmax(160px, 0.78fr)
+    minmax(140px, 0.72fr)
+    64px;
   align-items: center;
   min-height: 38px;
   border-bottom: 1px solid var(--line-soft);
@@ -4334,8 +4346,14 @@ input[type='number'] {
 
   .sheet-head,
   .sheet-row {
-    min-width: 0;
-    grid-template-columns: minmax(132px, 1.5fr) 126px minmax(110px, 1fr) minmax(100px, 1fr) 38px;
+    min-width: 1040px;
+    grid-template-columns:
+      minmax(170px, 0.95fr)
+      minmax(210px, 1.12fr)
+      110px
+      minmax(150px, 0.82fr)
+      minmax(130px, 0.72fr)
+      48px;
   }
 
   .sheet-head > div {
@@ -4358,7 +4376,7 @@ input[type='number'] {
 
   .sheet-head,
   .sheet-row {
-    min-width: 900px;
+    min-width: 1100px;
   }
 }
 
@@ -9257,6 +9275,20 @@ input[type='number'] {
   overflow-wrap: anywhere;
   white-space: normal;
   word-break: break-word;
+}
+
+.kr-trigger .act-selected,
+.kr-trigger .act-placeholder {
+  padding-right: 24px;
+}
+
+.kr-pop {
+  min-width: 340px;
+}
+
+.kr-option-none {
+  color: #61706a;
+  font-weight: 600;
 }
 
 

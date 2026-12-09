@@ -3,6 +3,12 @@ import { addDays, toKey } from './date';
 import { isWorkday } from './holidays';
 import type { AppState, DayRecord } from './model';
 import { createLine } from './model';
+import {
+  createInitialOkrState,
+  keyResultOptionsForMonth,
+  NO_RELATION_OKR_SNAPSHOT,
+  type OkrState,
+} from './okr';
 
 const STORAGE_KEY = 'deloitte-ics-timesheet.v3';
 
@@ -11,10 +17,11 @@ interface SeedLine {
   hours: number;
   remark?: string;
   sourceType?: 'manual' | 'leave_sync';
+  krCode?: string;
 }
 
 /** 生成一份「本周已填」的演示数据，首屏即接近真实截图的状态。 */
-export function seedState(): AppState {
+export function seedState(okr: OkrState = createInitialOkrState()): AppState {
   const plan: SeedLine[][] = [
     [
       {
@@ -24,12 +31,16 @@ export function seedState(): AppState {
         sourceType: 'leave_sync',
       },
     ],
-    [{ code: 'UG-OD-运营', hours: 4 }, { code: 'UG-OD-交付', hours: 4 }],
+    [
+      { code: 'UG-OD-运营', hours: 4, krCode: 'MTN1-01' },
+      { code: 'UG-OD-交付', hours: 4, krCode: 'MTN2-01' },
+    ],
     [
       {
         code: 'CDI-OD-运营',
         hours: 8,
         remark: 'Billing batch #2410-03',
+        krCode: 'MTN3-01',
       },
     ],
   ];
@@ -45,6 +56,7 @@ export function seedState(): AppState {
     const lines = plan[planIndex % plan.length];
     planIndex += 1;
     const key = toKey(date);
+    const keyResultOptions = keyResultOptionsForMonth(okr, key.slice(0, 7));
     const savedAt = new Date(
       date.getFullYear(),
       date.getMonth(),
@@ -59,6 +71,9 @@ export function seedState(): AppState {
       savedAt,
       lines: lines.map((line) => ({
         ...createLine(line.code),
+        ...(line.krCode
+          ? keyResultOptions.find((option) => option.code === line.krCode)?.snapshot ?? {}
+          : NO_RELATION_OKR_SNAPSHOT),
         hours: line.hours,
         remark: line.remark ?? '',
         sourceType: line.sourceType ?? 'manual',
@@ -71,8 +86,8 @@ export function seedState(): AppState {
 }
 
 /** 刷新即重置：每次加载都使用全新的演示数据，不读取本地历史。 */
-export function loadState(): AppState {
-  return seedState();
+export function loadState(okr: OkrState = createInitialOkrState()): AppState {
+  return seedState(okr);
 }
 
 export function persist(state: AppState): void {
